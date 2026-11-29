@@ -105,7 +105,7 @@ li button{background:none;border:0;color:var(--plum);font:600 13px var(--body);c
   <div class="group">
     <span id="l-cat">Vad är du sugen på?</span>
     <div class="chips" data-key="cat" role="group" aria-labelledby="l-cat">
-      <button type="button" data-v="">Allt</button><button type="button" data-v="musik">Musik</button><button type="button" data-v="dans">Dans</button><button type="button" data-v="kultur">Kultur</button><button type="button" data-v="aktiv">Röra på mig</button><button type="button" data-v="natur">Natur</button><button type="button" data-v="mat">Mat & dryck</button><button type="button" data-v="lara">Lära mig nytt</button><button type="button" data-v="utflykt">Utflykt</button>
+      <button type="button" data-v="">Allt</button><button type="button" data-v="musik">Musik</button><button type="button" data-v="dans">Dans</button><button type="button" data-v="kultur">Kultur</button><button type="button" data-v="aktiv">Röra på mig</button><button type="button" data-v="natur">Natur</button><button type="button" data-v="mat">Mat & dryck</button><button type="button" data-v="lara">Lära mig nytt</button><button type="button" data-v="utflykt">Utflykt</button><button type="button" data-v="udda">Udda & annorlunda</button>
     </div>
   </div>
   <div class="group">
@@ -168,7 +168,26 @@ li button{background:none;border:0;color:var(--plum);font:600 13px var(--body);c
 /* Aktiviteter: [titel, beskrivning, kategori, tid 1=timme 2=kväll 3=halv/heldag, månader?]
    kategori: musik | dans | kultur | aktiv | natur | mat | lara | utflykt */
 const A=[
-// Musik
+// Udda & annorlunda
+["Läs en egen text på öppen scen","Uppsala Spoken Word har öppna scener på Taps Beer Bar och Kalmar nation. Skriv några rader och anmäl dig, eller gå och lyssna först.","udda",2],
+["Gå på poetry slam","Poeter tävlar och publiken dömer. Kolla uppsalaspokenword.se för nästa datum.","udda",2],
+["Gör egen julsenap i ett gammalt apotek","Medicinhistoriska museet låter dig blanda senap efter gammalt recept i museets apotek. Boka via Billetto.","udda",1,[11,12]],
+["Gå på kvällsvisning om medicinens historia","Medicinhistoriska museet har torsdagsvisningar om kirurgi, psykiatri och sjuksköterskeyrket. Lite läskigt och väldigt intressant.","udda",2],
+["Gå en spökvandring","Sweden History Tours guidar genom Uppsalas mörka historia, med spöken, häxprocesser och folktro.","udda",2],
+["Gå en vandring om häxor och växtmagi","Lär dig om trolldom och folktro och lukta och smaka på växter från Uppsalas trädgårdar.","udda",2],
+["Prova curling","Curlingcompaniet i Stenhagen har banor för grupper. Sopa, skratta och ät middag efteråt.","udda",2],
+["Blås glas","Glashyttan vid Ulva kvarn har visningar och lektioner i glasblåsning. Du går hem med något eget.","udda",2],
+["Flyg segelflyg eller propellerplan","Uppsala Flygklubb har upplevelseflygningar från Sundbro, och du kan få prova spakarna själv.","udda",3,[4,5,6,7,8,9]],
+["Bada i en flytande bastu","Edbergs Rederi har en bastuflotte som flyttas mellan olika platser vid vattnet.","udda",2,[5,6,7,8,9]],
+["Kör discobowling","Latitude 59 har bowling med discoljus och musik. Bjud med några och tävla.","udda",2],
+["Gå på choklad- och kaffeprovning","Chocolat har provningar av choklad och kaffe. Lär dig smaka på riktigt.","udda",1],
+["Se dinosaurierna på Evolutionsmuseet","Skandinaviens största samling av dinosaurieskelett. Det är inte bara för barn.","udda",1],
+["Lös ett escape room","Quezzle och UniQuest har escape rooms i stan. Ni har en timme på er att ta er ut.","udda",2],
+["Spela ett utomhus-escape i stan","Lös gåtor och uppdrag runt om i stan med mobilen.","udda",2],
+["Gå på milonga och prova argentinsk tango","Det ordnas milongor i Uppsala, bland annat i Tiunda Tingshus. Gå på en nybörjarlektion först.","udda",2],
+["Prova folkdans och polska","Uppsala har ett starkt folkmusikliv med spelkvällar och öppna danser. Polska är svårt och väldigt roligt.","udda",2],
+["Gå en kurs i att skriva poesi","Folkuniversitetet har skrivarkurser i poesi. Nästa steg är att läsa på öppen scen.","udda",2],
+["Besök Linnés Hammarby","Linnés landställe utanför stan, med trädgård och hus som det såg ut på 1700-talet.","udda",3,[5,6,7,8,9]],
 ["Gå på jazz på Katalin","Klubbkväll i gamla godsmagasinet vid stationen. Kolla programmet och ta en drink vid scenen.","musik",2],
 ["Lyssna på en lunchkonsert på UKK","Uppsala Konsert & Kongress har lunchkonserter i Sal B. Musik mitt på dagen gör hela eftermiddagen bättre.","musik",1],
 ["Gå på konsert i Domkyrkan","Orgel, körer och julkonserter i Sveriges högsta kyrkorum. Ofta gratis eller billigt.","musik",1],
@@ -203,8 +222,6 @@ const A=[
 ["Gå på History and Bar på slottet","Kvällar med historia och en drink i Uppsala slott.","kultur",2],
 ["Se en film på Fyrisbiografen","En av Sveriges äldsta biografer, med europeisk film, festivaler och regissörssamtal.","kultur",2],
 ["Gå på bio med regissörssamtal","Fyrisbiografen och Slottsbiografen har ibland visningar med samtal efteråt. Kolla programmet.","kultur",2],
-["Läs en egen text på öppen scen","Uppsala Spoken Word har öppna scener på Taps Beer Bar och Kalmar nation. Skriv några rader och anmäl dig, eller gå och lyssna först.","kultur",2],
-["Gå på poetry slam","Poeter tävlar och publiken dömer. Kolla uppsalaspokenword.se för nästa datum.","kultur",2],
 ["Gå på stand-up på en pub","Klubbar som Fyris Comedy kör på pubar och små scener. Ta en öl och skratta.","kultur",2],
 ["Gå på pubquiz","Många pubar i stan har quiz en vardagskväll. Gå med kompisar eller bilda lag på plats.","mat",2],
 ["Lyssna på livemusik på en pub","Trubadurer, jazz och coverband spelar på pubar och nationer. Fråga vad som händer i helgen.","musik",2],
@@ -322,6 +339,7 @@ const E=[
 ["2026-12-01","18:00","Orda: öppen scen för spoken word","Lyssna på poesi och spoken word, eller anmäl dig och läs själv. Anmälan öppnar kl 18, läsningarna börjar 19.30. Nationskort krävs.","Kalmar nation","kultur","https://www.uppsalaspokenword.se"],
 ["2026-12-02","20:00","Amanda Ginsburg: Det är jul nu igen","Jazzig julkonsert.","Katalin and all that jazz","musik","https://stadsevent.se/uppsala/evenemang/katalin-and-all-that-jazz/21124/amanda-ginsburg-det-är-jul-nu-igen"],
 ["2026-12-03","19:30","Seinabo Sey","Konsert i Stora salen.","Uppsala Konsert & Kongress","musik","https://stadsevent.se/uppsala/evenemang/uppsala-konsert-och-kongress-stora-salen/20170/seinabo-sey"],
+["2026-12-03","15:00","Gör egen julsenap i gamla apoteket","Blanda din egen senap efter gammalt recept i museets apotek. 135 kr inklusive entré och en burk. Även 10 och 17 december, boka via Billetto.","Medicinhistoriska museet","skapa","https://www.uu.se/medicinhistoriskamuseet/visningar/senapstillverkning.4.55830bba199a31e5f7a12580.html"],
 ["2026-12-04","20:00","Kvällsdans med Blender","Dansbandsdans kl 20–24.","Fyris Park","dans","https://www.danslogen.se/dansprogram/lan/uppsala"],
 ["2026-12-04","20:00","The Fantastic Four: A Motown Christmas","Motown och jul, perfekt att dansa till.","Katalin","musik","https://stadsevent.se/uppsala/evenemang/katalin/18518/the-fantastic-four-a-motown-christmas-uppsala"],
 ["2026-12-05","","Uppsala historiska julmarknad","Historisk julmarknad på S:t Eriks torg, även 6 december.","S:t Eriks torg","marknad","https://destinationuppsala.se/event/uppsala-historiska-julmarknad-2026/"],
@@ -331,11 +349,14 @@ const E=[
 ["2026-12-08","20:00","Swinging Christmas","Universitetets jazzorkester spelar jul i Benny Goodman-anda. 100 kr.","Katalin and all that jazz","musik","https://www.uu.se/uppsala-university-jazz-orchestra/evenemang/arkiv/2026-12-08-swinging-christmas---in-a-clarinettistic-tone"],
 ["2026-12-09","18:30","Jul med Cirkus Cirkör","Julbord med cirkus. Spelas även 10 dec.","Uppsala Konsert & Kongress","kultur","https://stadsevent.se/uppsala/evenemang/uppsala-konsert-och-kongress-restaurangen-sal-d/39969/jul-med-cirkus-cirkör-årets-mest-oväntade-julbord"],
 ["2026-12-10","19:30","Sista torsdagsdansen för terminen","UBSS socialdans i Granebergsparken, kl 19.30–21.30.","Granebergsparken","dans","https://ubss.se/kommande-aktiviteter-hosten-2026/"],
+["2026-12-10","17:30","Kvällsvisning: kirurgi och anestesi","Torsdagsvisning om operationer förr i tiden. Ingår i entrén, ingen bokning.","Medicinhistoriska museet","kultur","https://www.uu.se/medicinhistoriska-museet/visningar/kvallsvisningar"],
 ["2026-12-12","15:00","Julstämning med Akademiska kapellet","Gratis julkonsert med klassisk jul och film- och tv-musik. Biljett krävs via Billetto.","Universitetsaulan","musik","https://www.uu.se/akademiska-kapellet/evenemang/arkiv/2026-12-12-julstamning"],
 ["2026-12-12","19:00","Kvällsdans med Voize","Dansbandsdans kl 19–23.","Fyris Park","dans","https://www.danslogen.se/dansprogram/lan/uppsala"],
 ["2026-12-12","20:00","The Last Waltz!","Hyllning till den klassiska konserten.","Katalin","musik","https://stadsevent.se/uppsala/evenemang/katalin/27909/the-last-waltz"],
+["2026-12-13","","Lucia på slottstaket","Ett luciatåg går på Uppsala slotts tak. Se det bäst från Svandammen nedanför. Gratis.","Uppsala slott","kultur","https://destinationuppsala.se/en/guides/this-month-in-uppsala/uppsala-in-december/"],
 ["2026-12-13","17:00","Luciakonsert i Domkyrkan","Domkyrkans flickkör och Collegium Cantorum. Även kl 19.30.","Uppsala domkyrka","musik","https://stadsevent.se/uppsala/evenemang/uppsala-domkyrka/52193/uppsala-domkyrkas-flickkör-och-collegium-cantorum-luciakonsert"],
 ["2026-12-15","18:00","Poetry slam på Stadsbiblioteket","Poeter tävlar med egna texter och publiken dömer. Obs, start kl 18.","Stadsbiblioteket, Mallas sal","kultur","https://www.uppsalaspokenword.se"],
+["2026-12-17","17:30","Kvällsvisning: psykiatrins historia","Torsdagsvisning om psykiatrins historia. Ingår i entrén, ingen bokning.","Medicinhistoriska museet","kultur","https://www.uu.se/medicinhistoriska-museet/visningar/kvallsvisningar"],
 ["2026-12-18","20:00","Kvällsdans med Callinaz","Dansbandsdans kl 20–24.","Fyris Park","dans","https://www.danslogen.se/dansprogram/lan/uppsala"],
 ["2026-12-19","19:30","Blackbird Swingin' Christmas","Swing och jul på Blackbird.","Blackbird","musik","https://stadsevent.se/uppsala/evenemang/blackbird/42587/blackbird-swingin-christmas"],
 ["2026-12-20","17:00","Banna Sona Band Christmas Edition","Jazzig julkonsert i UKK.","Uppsala Konsert & Kongress","musik","https://ukk.se/banna-sona-band-christmas-edition/"],
@@ -436,7 +457,7 @@ const K=[
 ["2027-05-20","19:00","Tjajkovskijs pianokonsert: Uppsala Kammarorkester","ukk","Klassiskt","https://ukk.se/tjajkovskijs-pianokonsert-uppsala-kammarorkester/",""],
 ];
 
-const CAT={marknad:"Marknad",skapa:"Skapa & prova på",musik:"Musik",dans:"Dans",kultur:"Kultur",aktiv:"Röra på mig",natur:"Natur",mat:"Mat & dryck",lara:"Lära mig nytt",utflykt:"Utflykt"};
+const CAT={udda:"Udda & annorlunda",marknad:"Marknad",skapa:"Skapa & prova på",musik:"Musik",dans:"Dans",kultur:"Kultur",aktiv:"Röra på mig",natur:"Natur",mat:"Mat & dryck",lara:"Lära mig nytt",utflykt:"Utflykt"};
 const TID=["","En timme eller två","En kväll","Halv- eller heldag"];
 const WD=["sön","mån","tis","ons","tors","fre","lör"], MO=["jan","feb","mars","april","maj","juni","juli","aug","sep","okt","nov","dec"];
 const months=["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
