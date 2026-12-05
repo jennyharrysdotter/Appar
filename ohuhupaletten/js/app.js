@@ -208,7 +208,7 @@ function openPalAlternatives(i) {
 // ---------- Färger från bild ----------
 let IMG = null; // { data, thumb, correct, n, clusters, paperFound, paperUsed, swap: {hex: code}, busy }
 function runImageAnalysis() {
-  const r = analyzePixels(IMG.data, { correctPaper: IMG.correct, w: IMG.w });
+  const r = analyzePixels(IMG.data, { correctPaper: IMG.correct, w: IMG.w, cropToPaper: IMG.crop, ignoreBlack: IMG.noBlack });
   Object.assign(IMG, r);
 }
 function imageItems() {
@@ -238,8 +238,12 @@ function viewImageCard() {
     <div class="row" style="justify-content:space-between"><h2 style="margin:0">📷 ${t('imgTitle')} ${info('image')}</h2>
       <button class="btn ghost" data-act="imgClear">✕</button></div>
     <img class="imgthumb" src="${IMG.thumb}" alt="">
-    ${IMG.paperFound ? `<div class="row" style="margin-top:8px"><p class="small grow" style="margin:0">${t(IMG.paperUsed ? 'imgPaperOn' : 'imgPaperOff')}</p>
-      <button class="btn ghost" data-act="imgCorrect">${t(IMG.paperUsed ? 'imgPaperDisable' : 'imgPaperEnable')}</button></div>` : `<p class="small" style="margin:8px 0 0">${t('imgNoPaper')}</p>`}
+    <div class="imgopts">
+      ${IMG.paperFound || !IMG.correct ? `<button class="optchip ${IMG.correct ? 'on' : ''}" data-act="imgCorrect">${IMG.correct ? '✓ ' : ''}${t('imgOptLight')}</button>` : ''}
+      ${IMG.cropped || !IMG.crop ? `<button class="optchip ${IMG.crop ? 'on' : ''}" data-act="imgCrop">${IMG.crop ? '✓ ' : ''}${t('imgOptCrop')}</button>` : ''}
+      ${IMG.blackShare > 0.01 || !IMG.noBlack ? `<button class="optchip ${IMG.noBlack ? 'on' : ''}" data-act="imgBlack">${IMG.noBlack ? '✓ ' : ''}${t('imgOptBlack')}</button>` : ''}
+    </div>
+    <p class="small" style="margin:6px 2px 0">${[IMG.paperUsed ? t('imgPaperOn') : IMG.paperFound ? t('imgPaperOff') : t('imgNoPaper'), IMG.cropped ? t('imgCropped') : '', IMG.blackIgnored ? t('imgBlackOff', Math.round(IMG.blackShare * 100)) : ''].filter(Boolean).join(' ')}</p>
     <div class="ctrl" style="margin:12px 0"><div class="label" style="margin:0">${t('imgCount')}</div>
       <div class="stepper"><button data-act="imgN" data-d="-1" aria-label="Färre">−</button><span>${IMG.n}</span><button data-act="imgN" data-d="1" aria-label="Fler">+</button></div></div>
     ${items.length ? `<div class="band">${items.map(i => `<div style="background:${i.pen.hex};flex:${Math.max(0.35, i.share / total * items.length)}"></div>`).join('')}</div>
@@ -552,7 +556,7 @@ let fileTarget = 'pens';
 $('#imgInput').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
-  IMG = { busy: true, correct: true, n: 6, swap: {} }; render();
+  IMG = { busy: true, correct: true, crop: true, noBlack: true, n: 6, swap: {} }; render();
   try {
     const { data, thumb, w } = await loadImage(file);
     Object.assign(IMG, { data, thumb, w, busy: false });
@@ -607,6 +611,8 @@ document.addEventListener('click', async e => {
   if (a === 'imgPick') $('#imgInput').click();
   if (a === 'imgClear') { IMG = null; render(); }
   if (a === 'imgCorrect') { IMG.correct = !IMG.correct; IMG.swap = {}; runImageAnalysis(); render(); }
+  if (a === 'imgCrop') { IMG.crop = !IMG.crop; IMG.swap = {}; runImageAnalysis(); render(); }
+  if (a === 'imgBlack') { IMG.noBlack = !IMG.noBlack; IMG.swap = {}; runImageAnalysis(); render(); }
   if (a === 'imgN') { IMG.n = Math.min(10, Math.max(3, IMG.n + Number(el.dataset.d))); render(); }
   if (a === 'imgAlt') openImageAlternatives(Number(el.dataset.k));
   if (a === 'imgUse') {

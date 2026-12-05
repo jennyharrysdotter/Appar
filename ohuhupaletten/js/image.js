@@ -2,7 +2,7 @@
 // Allt sker i telefonen – bilden skickas ingenstans och sparas inte.
 import { srgbToLinear, linearToSrgb, linearToOklab, oklabToHex, deltaE, toOklch } from './color.js';
 
-const MAX_SIDE = 180;      // bilden skalas ned före analys (snabbt och räcker för färger)
+const MAX_SIDE = 300;      // bilden skalas ned före analys (snabbt och räcker för färger)
 const K = 14;              // antal färgkluster innan sammanslagning
 const PAPER_TARGET = srgbToLinear(248);
 
@@ -31,21 +31,46 @@ export async function loadImage(file) {
  * Analysera pixlar: valfri ljusrättning mot vitt papper, uteslut papperet, klustra färgerna.
  * @returns {{clusters: Array<{lab:number[], hex:string, share:number}>, paperFound:boolean, paperUsed:boolean}}
  */
-export function analyzePixels(data, { correctPaper = true, w = 1 } = {}) {
-  const px = [], xy = [];
+export function analyzePixels(data, { correctPaper = true, w = 1, cropToPaper = true, ignoreBlack = true } = {}) {
+  let px = [], xy = [], ij = [];
+  const h = Math.round(data.length / 4 / w);
   for (let i = 0, j = 0; i < data.length; i += 4, j++) {
     if (data[i + 3] < 128) continue;
     px.push([srgbToLinear(data[i]), srgbToLinear(data[i + 1]), srgbToLinear(data[i + 2])]);
-    xy.push([(j % w) / w, Math.floor(j / w) / w]);
+    ij.push([j % w, Math.floor(j / w)]);
   }
   if (!px.length) return { clusters: [], paperFound: false, paperUsed: false };
+  const findPaper = labsIn => {
+    const greyL = labsIn.filter(l => Math.hypot(l[1], l[2]) < 0.05).map(l => l[0]).sort((a, b) => a - b);
+    const Lp = greyL.length ? greyL[Math.floor(greyL.length * 0.85)] : 1;
+    const idx = [];
+    labsIn.forEach((l, i) => { if (l[0] > 0.45 && l[0] >= Lp - 0.07 && Math.hypot(l[1], l[2]) < 0.05) idx.push(i); });
+    return idx;
+  };
+
+  // Beskär till papperet: ofta syns bord, hand eller mörk bakgrund runt teckningen.
+  let cropped = false;
+  if (cropToPaper) {
+    const l0 = px.map(p => linearToOklab(...p));
+    const pi = findPaper(l0);
+    if (pi.length >= px.length * 0.05) {
+      const xs = pi.map(i => ij[i][0]).sort((a, b) => a - b), ys = pi.map(i => ij[i][1]).sort((a, b) => a - b);
+      const q = (a, f) => a[Math.min(a.length - 1, Math.floor(a.length * f))];
+      let x0 = q(xs, 0.01), x1 = q(xs, 0.99), y0 = q(ys, 0.01), y1 = q(ys, 0.99);
+      const ix = (x1 - x0) * 0.015, iy = (y1 - y0) * 0.015;
+      x0 += ix; x1 -= ix; y0 += iy; y1 -= iy;
+      if ((x1 - x0) * (y1 - y0) < w * h * 0.85 && (x1 - x0) > w * 0.2 && (y1 - y0) > h * 0.15) {
+        const keep = ij.map(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+        px = px.filter((_, i) => keep[i]); ij = ij.filter((_, i) => keep[i]);
+        cropped = true;
+      }
+    }
+  }
+  xy = ij.map(([x, y]) => [x / w, y / w]);
 
   // Papper: den ljusaste ofärgade ytan (mobilkameror gör ofta vitt papper ljusgrått).
   const labs0 = px.map(p => linearToOklab(...p));
-  const greyL = labs0.filter(l => Math.hypot(l[1], l[2]) < 0.05).map(l => l[0]).sort((a, b) => a - b);
-  const Lp = greyL.length ? greyL[Math.floor(greyL.length * 0.85)] : 1;
-  const paperIdx = [];
-  labs0.forEach((l, i) => { if (l[0] > 0.45 && l[0] >= Lp - 0.07 && Math.hypot(l[1], l[2]) < 0.05) paperIdx.push(i); });
+  const paperIdx = findPaper(labs0);
   const paperFound = paperIdx.length >= px.length * 0.08;
   let gainAt = () => [1, 1, 1];
   if (paperFound && correctPaper) {
@@ -77,8 +102,17 @@ export function analyzePixels(data, { correctPaper = true, w = 1 } = {}) {
   // Uteslut papperet (annars blir "vitt" den största färgen)
   const pIdx = new Set(paperIdx);
   const isPaper = (l, i) => pIdx.has(i) || (l[0] > 0.9 && Math.hypot(l[1], l[2]) < 0.04);
-  const pts = paperFound ? labs.filter((l, i) => !isPaper(l, i)) : labs;
-  if (!pts.length) return { clusters: [], paperFound, paperUsed: paperFound && correctPaper };
+  // Svarta konturer (tusch/fineliner) tar ofta stor yta men är inte markerfärger.
+  const isBlack = l => l[0] < 0.34 && Math.hypot(l[1], l[2]) < 0.045;
+  let blackN = 0;
+  const pts = labs.filter((l, i) => {
+    if (paperFound && isPaper(l, i)) return false;
+    if (isBlack(l)) { blackN++; if (ignoreBlack) return false; }
+    return true;
+  });
+  const blackShare = blackN / Math.max(1, labs.length - (paperFound ? labs.filter((l, i) => isPaper(l, i)).length : 0));
+  const meta = { paperFound, paperUsed: paperFound && correctPaper, cropped, blackShare, blackIgnored: ignoreBlack && blackN > 0 };
+  if (!pts.length) return { clusters: [], ...meta };
 
   // k-means++ (fast frö -> samma bild ger samma svar)
   const rnd = mulberry32(42);
@@ -117,7 +151,7 @@ export function analyzePixels(data, { correctPaper = true, w = 1 } = {}) {
   const total = pts.length;
   clusters = merged.map(c => ({ lab: c.lab, hex: oklabToHex(c.lab), share: c.n / total }))
     .filter(c => c.share >= 0.012).sort((a, b) => b.share - a.share);
-  return { clusters, paperFound, paperUsed: paperFound && correctPaper };
+  return { clusters, ...meta };
 }
 
 /**
