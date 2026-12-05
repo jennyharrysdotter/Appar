@@ -14,7 +14,17 @@ const toGamma = c => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.05
 export function hexToOklab(hex) {
   const h = normalizeHex(hex);
   if (!h) return null;
-  const [r, g, b] = [1, 3, 5].map(i => toLinear(parseInt(h.slice(i, i + 2), 16) / 255));
+  return rgbToOklab(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+}
+
+export const srgbToLinear = c => toLinear(c / 255);
+export const linearToSrgb = c => Math.round(Math.min(1, Math.max(0, toGamma(c))) * 255);
+
+/** sRGB 0–255 -> OKLab. */
+export function rgbToOklab(R, G, B) {
+  return linearToOklab(toLinear(R / 255), toLinear(G / 255), toLinear(B / 255));
+}
+export function linearToOklab(r, g, b) {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);

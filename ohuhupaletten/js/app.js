@@ -4,6 +4,7 @@ import { computeBlend, alternativesFor } from './blend.js';
 import { generatePalette, shadowsFor, withLch } from './palette.js';
 import { deltaE } from './color.js';
 import * as F from './favorites.js';
+import { loadImage, analyzePixels, matchPens, nearestPens } from './image.js';
 import { normalizeHex } from './color.js';
 
 const $ = s => document.querySelector(s);
@@ -204,11 +205,78 @@ function openPalAlternatives(i) {
   });
 }
 
+// ---------- Färger från bild ----------
+let IMG = null; // { data, thumb, correct, n, clusters, paperFound, paperUsed, swap: {hex: code}, busy }
+function runImageAnalysis() {
+  const r = analyzePixels(IMG.data, { correctPaper: IMG.correct, w: IMG.w });
+  Object.assign(IMG, r);
+}
+function imageItems() {
+  if (!IMG?.clusters) return [];
+  const pens = R.colorPens();
+  const items = matchPens(IMG.clusters, pens, 50);
+  // egna byten
+  for (const it of items) { const c = IMG.swap[it.hex]; if (c && R.getPen(c)?.lab) { it.pen = R.getPen(c); it.d = deltaE(it.pen.lab, it.lab); it.swapped = true; } }
+  // slå ihop om ett byte gav samma penna två gånger
+  const seen = new Map(); const out = [];
+  for (const it of items) { const ex = seen.get(it.pen.code); if (ex) ex.share += it.share; else { seen.set(it.pen.code, it); out.push(it); } }
+  return out.slice(0, IMG.n);
+}
+function imageToBases(items) {
+  const all = withLch(R.colorPens());
+  const used = new Set(items.map(i => i.pen.code));
+  return items.map(i => ({ code: i.pen.code, shadows: shadowsFor(all.find(p => p.code === i.pen.code), all, used).map(x => x.code) }));
+}
+function viewImageCard() {
+  if (!IMG) return `<div class="card imgcard"><div class="row"><div class="grow"><h2 style="margin:0 0 4px">📷 ${t('imgTitle')}</h2>
+      <p class="small" style="margin:0">${t('imgIntro')}</p></div></div>
+      <button class="btn" data-act="imgPick" style="width:100%;margin-top:12px">${t('imgPick')}</button></div>`;
+  if (IMG.busy) return `<div class="card imgcard"><h2 style="margin:0">📷 ${t('imgTitle')}</h2><p class="muted">${t('imgBusy')}</p></div>`;
+  const items = imageItems();
+  const total = items.reduce((a, b) => a + b.share, 0) || 1;
+  return `<div class="card imgcard">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">📷 ${t('imgTitle')} ${info('image')}</h2>
+      <button class="btn ghost" data-act="imgClear">✕</button></div>
+    <img class="imgthumb" src="${IMG.thumb}" alt="">
+    ${IMG.paperFound ? `<div class="row" style="margin-top:8px"><p class="small grow" style="margin:0">${t(IMG.paperUsed ? 'imgPaperOn' : 'imgPaperOff')}</p>
+      <button class="btn ghost" data-act="imgCorrect">${t(IMG.paperUsed ? 'imgPaperDisable' : 'imgPaperEnable')}</button></div>` : `<p class="small" style="margin:8px 0 0">${t('imgNoPaper')}</p>`}
+    <div class="ctrl" style="margin:12px 0"><div class="label" style="margin:0">${t('imgCount')}</div>
+      <div class="stepper"><button data-act="imgN" data-d="-1" aria-label="Färre">−</button><span>${IMG.n}</span><button data-act="imgN" data-d="1" aria-label="Fler">+</button></div></div>
+    ${items.length ? `<div class="band">${items.map(i => `<div style="background:${i.pen.hex};flex:${Math.max(0.35, i.share / total * items.length)}"></div>`).join('')}</div>
+    <div class="imglegend"><span>${t('imgLegendImage')}</span><span>${t('imgLegendPen')}</span></div>
+    <ul class="plist">${items.map((i, k) => `<li class="prow" data-act="imgAlt" data-k="${k}">
+        <div class="pair"><i style="background:${i.hex}"></i><i style="background:${i.pen.hex}"></i></div>
+        <div class="txt"><div class="code">${esc(i.pen.code)}${i.pen.uncertain ? ' <span class="small">≈</span>' : ''}</div><div class="nm">${esc(sub(i.pen))}</div></div>
+        <div style="text-align:right"><div class="de ${i.d > FAR ? 'far' : ''}">ΔE ${fmt(i.d)}${i.d > FAR ? ' ⚠' : ''}</div><div class="small">${Math.round(i.share / total * 100)} %</div></div></li>`).join('')}</ul>
+    <p class="small" style="margin:8px 2px 0">${t('imgTapHint')}</p>
+    <div class="stack-btns"><button class="btn primary" data-act="imgUse">${t('imgUse')}</button>
+      <button class="btn" data-act="imgSave">♡ ${t('favSave')}</button></div>
+    <div class="note" style="margin-bottom:0"><span><b>${t('imgNoteTitle')}</b>${t('imgNote')}</span></div>` : `<p class="muted">${t('imgEmpty')}</p>`}
+    <button class="btn ghost" data-act="imgPick" style="width:100%;margin-top:8px">${t('imgPickOther')}</button>
+  </div>`;
+}
+
+function openImageAlternatives(k) {
+  const items = imageItems(); const it = items[k]; if (!it) return;
+  const exclude = new Set(items.filter((_, j) => j !== k).map(i => i.pen.code));
+  const list = nearestPens(it.lab, R.colorPens(), exclude, 20);
+  openSheet(`<div class="sheet-head"><div class="row"><h3 class="grow">${t('palAltTitle')}</h3><button class="btn ghost" data-close>${t('close')}</button></div>
+      <div class="row" style="margin-top:10px"><div class="chip-sw" style="background:${it.hex};width:44px;height:44px"></div>
+        <div class="grow"><div class="small">${t('imgLegendImage')}</div><div style="font-weight:700">${it.hex}</div></div></div></div>
+    <ul class="plist" id="iaList">${list.map(a => `<li class="prow" data-code="${esc(a.p.code)}"><div class="sw" style="background:${a.p.hex}${a.p.code === it.pen.code ? ';outline:3px solid var(--ink);outline-offset:2px' : ''}"></div>
+      <div class="txt"><div class="code">${esc(a.p.code)}</div><div class="nm">${esc(sub(a.p))}</div></div><span class="de">ΔE ${fmt(a.d)}</span></li>`).join('')}</ul>`, body => {
+    body.querySelector('#iaList').addEventListener('click', e => {
+      const row = e.target.closest('.prow'); if (!row) return;
+      IMG.swap[it.hex] = row.dataset.code; closeSheet(); render();
+    });
+  });
+}
+
 function viewPalette() {
   if (!R.colorPens().length) return viewBlend();
   const anc = P.anchor ? R.getPen(P.anchor) : null;
   const changed = P.result || P.anchor || P.type !== 'random' || P.mood !== 'all' || P.count !== 4;
-  let html = `${changed ? `<div class="resetrow"><button class="btn ghost" data-act="resetPal">↺ ${t('reset')}</button></div>` : ''}<div class="card">
+  let html = `${changed ? `<div class="resetrow"><button class="btn ghost" data-act="resetPal">↺ ${t('reset')}</button></div>` : ''}${viewImageCard()}<div class="card">
       <div class="label" style="display:flex;align-items:center;gap:8px">${t('palType')} ${info('ptype')}</div>
       <div class="chips wrap" style="padding-top:2px">${PTYPES.map(k => `<button data-act="pType" data-v="${k}" class="${P.type === k ? 'on' : ''}">${t('pt_' + k)}</button>`).join('')}</div>
       <p class="small" style="margin:4px 2px 12px">${t('pth_' + P.type)}</p>
@@ -481,6 +549,19 @@ function download(name, text, type) {
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 let fileTarget = 'pens';
+$('#imgInput').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  IMG = { busy: true, correct: true, n: 6, swap: {} }; render();
+  try {
+    const { data, thumb, w } = await loadImage(file);
+    Object.assign(IMG, { data, thumb, w, busy: false });
+    await new Promise(r => setTimeout(r, 20));
+    runImageAnalysis();
+  } catch (err) { IMG = null; toast('⚠ ' + t('imgFailed'), 5000); }
+  render();
+  setTimeout(() => document.querySelector('.imgcard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+});
 $('#fileInput').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
@@ -523,6 +604,23 @@ document.addEventListener('click', async e => {
   if (a === 'pTheme') { P.theme = el.dataset.v; P.locks = []; rollPalette(); render(); }
   if (a === 'pMood') { P.mood = el.dataset.v; P.locks = []; rollPalette(); render(); }
   if (a === 'pCount') { P.count = Math.min(5, Math.max(3, P.count + Number(el.dataset.d))); P.locks = P.locks.slice(0, P.count); rollPalette(); render(); }
+  if (a === 'imgPick') $('#imgInput').click();
+  if (a === 'imgClear') { IMG = null; render(); }
+  if (a === 'imgCorrect') { IMG.correct = !IMG.correct; IMG.swap = {}; runImageAnalysis(); render(); }
+  if (a === 'imgN') { IMG.n = Math.min(10, Math.max(3, IMG.n + Number(el.dataset.d))); render(); }
+  if (a === 'imgAlt') openImageAlternatives(Number(el.dataset.k));
+  if (a === 'imgUse') {
+    const bases = imageToBases(imageItems());
+    Object.assign(P, { result: bases, locks: [], count: Math.min(5, Math.max(3, bases.length)) }); savePal(); render();
+    setTimeout(() => document.querySelector('.palrow')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+    toast(t('imgUsed'));
+  }
+  if (a === 'imgSave') {
+    const items = imageItems();
+    openNameSheet(t('favSavePalette'), `${t('pt_image')} – ${items.map(i => i.pen.code).join(', ')}`, name => {
+      F.addFav({ kind: 'palette', name, type: 'image', mood: 'all', bases: imageToBases(items) }); toast(t('favSaved'));
+    });
+  }
   if (a === 'tipOk') { try { localStorage.setItem(TIP_KEY, '1'); } catch {} render(); }
   if (a === 'pRoll') { rollPalette(); render(); }
   if (a === 'pOne') { replaceOne(Number(el.dataset.i)); render(); }
@@ -553,7 +651,7 @@ document.addEventListener('click', async e => {
       Object.assign(S, { start: f.start, end: f.end, n: f.codes.length, mode: f.mode || 'vivid', locks, view: 'blend' });
       recompute(); render(); scrollTo(0, 0);
     } else if (f) {
-      Object.assign(P, { type: f.type || 'random', mood: f.mood || 'all', theme: f.theme || P.theme, dirs: Array.isArray(f.dirs) ? f.dirs : f.dir === 'red' ? ['red', 'pink'] : f.dir && f.dir !== 'any' ? [f.dir] : [], count: Math.min(5, Math.max(3, f.bases.length)), anchor: null, locks: [], result: f.bases.map(b => ({ code: b.code, shadows: b.shadows || [] })) });
+      Object.assign(P, { type: f.type === 'image' ? P.type : f.type || 'random', mood: f.mood || 'all', theme: f.theme || P.theme, dirs: Array.isArray(f.dirs) ? f.dirs : f.dir === 'red' ? ['red', 'pink'] : f.dir && f.dir !== 'any' ? [f.dir] : [], count: Math.min(5, Math.max(3, f.bases.length)), anchor: null, locks: [], result: f.bases.map(b => ({ code: b.code, shadows: b.shadows || [] })) });
       savePal(); S.view = 'palette'; render(); scrollTo(0, 0);
     }
   }
