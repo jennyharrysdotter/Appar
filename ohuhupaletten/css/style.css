@@ -223,3 +223,5 @@ dialog#sheet::backdrop { background: rgba(30, 25, 20, .35); }
 .tip ul { list-style: none; padding: 0; margin: 8px 0 12px; }
 .tip li { margin: 6px 0; }
 .tip .btn { padding: 9px 16px; font-size: 14px; }
+.d-pink { background: #f490b8; }
+.d-red { background: #d22a36; }

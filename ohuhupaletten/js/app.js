@@ -15,12 +15,18 @@ const BLEND_KEY = 'obl.blend.v1';
 const PAL_KEY = 'obl.palette.v1';
 const TIP_KEY = 'obl.tip.palette';
 const tipSeen = () => { try { return localStorage.getItem(TIP_KEY) === '1'; } catch { return false; } };
-const P = { type: 'random', mood: 'all', theme: 'spring', dir: 'any', count: 4, anchor: null, locks: [], result: null };
+const P = { type: 'random', mood: 'all', theme: 'spring', dirs: [], count: 4, anchor: null, locks: [], result: null };
 try { Object.assign(P, JSON.parse(localStorage.getItem(PAL_KEY)) || {}); } catch {}
+// äldre sparat val (en riktning, 'red' = röd/rosa) -> lista
+if (P.dir && P.dir !== 'any' && !(P.dirs || []).length) P.dirs = P.dir === 'red' ? ['red', 'pink'] : [P.dir];
+if (!Array.isArray(P.dirs)) P.dirs = [];
+delete P.dir;
 const savePal = () => { try { localStorage.setItem(PAL_KEY, JSON.stringify(P)); } catch {} };
 const PTYPES = ['random', 'mono', 'analog', 'complement', 'triad', 'theme'];
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-const DIRS = ['any', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'brown', 'grey'];
+const DIRS = ['any', 'red', 'pink', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'brown', 'grey'];
+const dirsFor = () => (DIR_TYPES.includes(P.type) ? P.dirs : []);
+const dirsLabel = ds => ds.map(d => t('dir_' + d).toLowerCase()).join(' + ');
 const DIR_TYPES = ['random', 'mono', 'theme'];
 const HOLIDAYS = ['christmas', 'easter', 'midsummer', 'halloween', 'valentine', 'newyear'];
 const PMOODS = ['all', 'vivid', 'muted', 'pastel', 'dark', 'earthy', 'grey'];
@@ -147,7 +153,7 @@ function rollPalette() {
   if (!pens.length) return;
   const locks = P.locks.map(c => R.getPen(c)).filter(p => p?.lab);
   const anchor = P.anchor ? R.getPen(P.anchor) : null;
-  const r = generatePalette({ pens, type: P.type, mood: P.mood, theme: P.theme || 'spring', count: P.count, anchor: anchor?.lab ? anchor : null, locks, dir: DIR_TYPES.includes(P.type) ? (P.dir || 'any') : 'any' });
+  const r = generatePalette({ pens, type: P.type, mood: P.mood, theme: P.theme || 'spring', count: P.count, anchor: anchor?.lab ? anchor : null, locks, dir: dirsFor() });
   const fresh = r.bases.map(b => ({ code: b.pen.code, shadows: b.shadows.map(x => x.code) }));
   // Låsta pennor behåller sin plats; nya förslag fyller de olåsta platserna i ordning.
   if (P.result && P.locks.length && P.result.length === P.count) {
@@ -167,7 +173,7 @@ function replaceOne(i, code = null) {
     const prev = P.result[i].code;
     for (let k = 0; k < 8 && (!pick || pick === prev || taken.has(pick)); k++) {
       const r = generatePalette({ pens, type: P.type, mood: P.mood, theme: P.theme || 'spring', count: P.count,
-        locks: others.map(b => R.getPen(b.code)).filter(p => p?.lab), dir: DIR_TYPES.includes(P.type) ? (P.dir || 'any') : 'any' });
+        locks: others.map(b => R.getPen(b.code)).filter(p => p?.lab), dir: dirsFor() });
       pick = r.bases.map(b => b.pen.code).find(c => !taken.has(c) && c !== prev) || null;
     }
     if (!pick) return toast(t('palNoAlt'));
@@ -214,7 +220,8 @@ function viewPalette() {
       <div class="label" ${P.type === 'theme' ? 'style="margin-top:10px"' : ''}>${t('palMood')}</div>
       <div class="chips wrap" style="padding-top:2px">${PMOODS.map(k => `<button data-act="pMood" data-v="${k}" class="${P.mood === k ? 'on' : ''}">${t('pm_' + k)}</button>`).join('')}</div>
       ${DIR_TYPES.includes(P.type) ? `<div class="label" style="margin-top:10px">${t('palDir')}</div>
-      <div class="chips wrap" style="padding-top:2px">${DIRS.map(k => `<button data-act="pDir" data-v="${k}" class="dirchip ${P.dir === k ? 'on' : ''}">${k === 'any' ? '' : `<i class="dot d-${k}"></i>`}${t('dir_' + k)}</button>`).join('')}</div>` : ''}
+      <div class="chips wrap" style="padding-top:2px">${DIRS.map(k => `<button data-act="pDir" data-v="${k}" aria-pressed="${k === 'any' ? !P.dirs.length : P.dirs.includes(k)}" class="dirchip ${(k === 'any' ? !P.dirs.length : P.dirs.includes(k)) ? 'on' : ''}">${k === 'any' ? '' : `<i class="dot d-${k}"></i>`}${t('dir_' + k)}</button>`).join('')}</div>
+      <p class="small" style="margin:6px 2px 0">${P.dirs.length > 1 ? t('dirCombo', dirsLabel(P.dirs)) : t('dirHint')}</p>` : ''}
       <div class="ctrl" style="margin:14px 0"><div class="label" style="margin:0">${t('palCount')}</div>
         <div class="stepper"><button data-act="pCount" data-d="-1" aria-label="Färre">−</button><span>${P.count}</span><button data-act="pCount" data-d="1" aria-label="Fler">+</button></div></div>
       ${P.type === 'theme' ? '' : `<div class="label">${t('palAnchor')}</div>
@@ -512,7 +519,7 @@ document.addEventListener('click', async e => {
       ${paras.map(x => `<p class="muted" style="font-size:15px">${esc(x)}</p>`).join('')}`);
   }
   if (a === 'pType') { P.type = el.dataset.v; P.locks = []; rollPalette(); render(); }
-  if (a === 'pDir') { P.dir = el.dataset.v; P.locks = []; rollPalette(); render(); }
+  if (a === 'pDir') { const v = el.dataset.v; P.dirs = v === 'any' ? [] : P.dirs.includes(v) ? P.dirs.filter(d => d !== v) : [...P.dirs, v]; P.locks = []; rollPalette(); render(); }
   if (a === 'pTheme') { P.theme = el.dataset.v; P.locks = []; rollPalette(); render(); }
   if (a === 'pMood') { P.mood = el.dataset.v; P.locks = []; rollPalette(); render(); }
   if (a === 'pCount') { P.count = Math.min(5, Math.max(3, P.count + Number(el.dataset.d))); P.locks = P.locks.slice(0, P.count); rollPalette(); render(); }
@@ -524,7 +531,7 @@ document.addEventListener('click', async e => {
   if (a === 'pAnchor') openPicker('palAnchor', code => { P.anchor = code; P.locks = []; rollPalette(); }, P.anchor, t('palAnchor'));
   if (a === 'pAnchorClear') { P.anchor = null; P.locks = []; rollPalette(); render(); }
   if (a === 'resetBlend') { Object.assign(S, { start: null, end: null, n: 5, mode: 'vivid', locks: {}, result: null, error: null }); saveBlend(); render(); toast(t('resetDoneView')); }
-  if (a === 'resetPal') { Object.assign(P, { type: 'random', mood: 'all', theme: 'spring', dir: 'any', count: 4, anchor: null, locks: [], result: null }); savePal(); render(); toast(t('resetDoneView')); }
+  if (a === 'resetPal') { Object.assign(P, { type: 'random', mood: 'all', theme: 'spring', dirs: [], count: 4, anchor: null, locks: [], result: null }); savePal(); render(); toast(t('resetDoneView')); }
   if (a === 'saveBlend' && S.result) {
     const s0 = R.getPen(S.start), e0 = R.getPen(S.end);
     openNameSheet(t('favSaveBlend'), `${s0.code} → ${e0.code}`, name => {
@@ -533,8 +540,8 @@ document.addEventListener('click', async e => {
     });
   }
   if (a === 'savePal' && P.result) {
-    openNameSheet(t('favSavePalette'), P.type === 'theme' ? `${t('th_' + P.theme)}${P.mood !== 'all' ? ', ' + t('pm_' + P.mood).toLowerCase() : ''}${P.dir && P.dir !== 'any' ? ', ' + t('dir_' + P.dir).toLowerCase() : ''} – ${P.result.map(b => b.code).join(', ')}` : `${t('pt_' + P.type)} – ${P.result.map(b => b.code).join(', ')}`, name => {
-      F.addFav({ kind: 'palette', name, type: P.type, mood: P.mood, theme: P.type === 'theme' ? P.theme : undefined, dir: P.dir, bases: P.result.map(b => ({ code: b.code, shadows: b.shadows })) });
+    openNameSheet(t('favSavePalette'), P.type === 'theme' ? `${t('th_' + P.theme)}${P.mood !== 'all' ? ', ' + t('pm_' + P.mood).toLowerCase() : ''}${P.dirs.length ? ', ' + dirsLabel(P.dirs) : ''} – ${P.result.map(b => b.code).join(', ')}` : `${t('pt_' + P.type)} – ${P.result.map(b => b.code).join(', ')}`, name => {
+      F.addFav({ kind: 'palette', name, type: P.type, mood: P.mood, theme: P.type === 'theme' ? P.theme : undefined, dirs: P.dirs, bases: P.result.map(b => ({ code: b.code, shadows: b.shadows })) });
       toast(t('favSaved'));
     });
   }
@@ -546,7 +553,7 @@ document.addEventListener('click', async e => {
       Object.assign(S, { start: f.start, end: f.end, n: f.codes.length, mode: f.mode || 'vivid', locks, view: 'blend' });
       recompute(); render(); scrollTo(0, 0);
     } else if (f) {
-      Object.assign(P, { type: f.type || 'random', mood: f.mood || 'all', theme: f.theme || P.theme, dir: f.dir || 'any', count: Math.min(5, Math.max(3, f.bases.length)), anchor: null, locks: [], result: f.bases.map(b => ({ code: b.code, shadows: b.shadows || [] })) });
+      Object.assign(P, { type: f.type || 'random', mood: f.mood || 'all', theme: f.theme || P.theme, dirs: Array.isArray(f.dirs) ? f.dirs : f.dir === 'red' ? ['red', 'pink'] : f.dir && f.dir !== 'any' ? [f.dir] : [], count: Math.min(5, Math.max(3, f.bases.length)), anchor: null, locks: [], result: f.bases.map(b => ({ code: b.code, shadows: b.shadows || [] })) });
       savePal(); S.view = 'palette'; render(); scrollTo(0, 0);
     }
   }

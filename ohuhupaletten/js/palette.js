@@ -11,31 +11,41 @@ export const withLch = pens => pens.map(p => { const [L, C, h] = toOklch(p.lab);
 
 const GREY = 0.03;
 
-// Färgriktningar: vilken färgton paletten ska hålla sig till (OKLCH-kulör i grader).
+// Färgriktningar: vilka färgtoner paletten ska hålla sig till. Flera kan kombineras (t.ex. röd + grön).
+// Röd och rosa har samma färgton i OKLCH – det som skiljer är ljusheten (rosa = ljusare).
+const inHue = (h, a, b) => (a <= b ? h >= a && h <= b : h >= a || h <= b);
 export const DIRECTIONS = {
-  any: null,
-  red: { c: 15, w: 28 }, orange: { c: 58, w: 18 }, yellow: { c: 97, w: 20 }, green: { c: 145, w: 32 },
-  teal: { c: 195, w: 24 }, blue: { c: 245, w: 38 }, purple: { c: 312, w: 34 },
-  brown: { brown: true }, grey: { grey: true },
+  red: { test: (p, w) => inHue(p.h, 335 - 5 * (w - 1), 35 + 3 * (w - 1)) && p.L < 0.675 + 0.03 * (w - 1) && p.C >= 0.07 / w,
+         steer: ([L, C]) => [Math.min(L, 0.6), Math.max(C, 0.15), 20] },
+  pink: { test: (p, w) => inHue(p.h, 333 - 6 * (w - 1), 30) && p.L >= 0.675 - 0.03 * (w - 1) && p.C >= 0.04 / w,
+          steer: ([L, C]) => [Math.max(L, 0.78), Math.min(Math.max(C, 0.08), 0.18), 350] },
+  orange: { c: 58, w: 18 }, yellow: { c: 97, w: 20 }, green: { c: 145, w: 32 },
+  teal: { c: 195, w: 24 }, blue: { c: 245, w: 38 }, purple: { c: 300, w: 30 },
+  brown: { test: (p, w) => p.h >= 25 && p.h <= 100 && p.L < 0.72 && p.C >= 0.02 && p.C < 0.14 * w,
+           steer: ([L, C]) => [Math.min(L, 0.62), Math.min(Math.max(C, 0.05), 0.09), 60] },
+  grey: { test: (p, w) => p.C < 0.035 * w, steer: ([L, C, h]) => [L, 0.01, h] },
 };
+/** Normalisera till en lista med riktningar ([] = blandat). */
+export const dirList = d => (Array.isArray(d) ? d : d && d !== 'any' ? [d] : []).filter(k => DIRECTIONS[k]);
 export function inDir(p, dir, widen = 1) {
-  const d = DIRECTIONS[dir];
-  if (!d) return true;
-  if (d.grey) return p.C < 0.035 * widen;
-  if (d.brown) return p.h >= 25 && p.h <= 100 && p.L < 0.72 && p.C >= 0.02 && p.C < 0.14 * widen;
-  return p.C >= 0.015 && hueDiff(p.h, d.c) <= d.w * widen;
+  const list = dirList(dir);
+  if (!list.length) return true;
+  return list.some(k => {
+    const d = DIRECTIONS[k];
+    return d.test ? d.test(p, widen) : p.C >= (k === 'blue' ? 0.015 : 0.04) / widen && hueDiff(p.h, d.c) <= d.w * widen;
+  });
 }
-/** Flytta en målfärg in i färgriktningen men behåll dess ljushet och (ungefärliga) mättnad. */
+/** Flytta en målfärg in i en riktning men behåll ljushet och (ungefärlig) mättnad. */
 function steerTarget(lab, dir) {
   const d = DIRECTIONS[dir];
   if (!d) return lab;
   const [L, C, hr] = toOklch(lab); const h = deg(hr);
-  if (d.grey) return fromOklch([L, 0.01, hr]);
-  if (d.brown) return fromOklch([Math.min(L, 0.62), Math.min(Math.max(C, 0.05), 0.09), 60 * Math.PI / 180]);
-  if (C >= 0.025 && hueDiff(h, d.c) <= d.w) return lab;
+  const probe = { L, C, h, lab };
+  if (inDir(probe, dir)) return lab;
+  if (d.steer) { const [L2, C2, h2] = d.steer([L, C, h]); return fromOklch([L2, C2, h2 * Math.PI / 180]); }
   return fromOklch([L, Math.max(C, 0.05), d.c * Math.PI / 180]);
 }
-/** Pennor inom riktningen; vidga stegvis om för få finns. */
+/** Pennor inom riktningen/riktningarna; vidga stegvis om för få finns. */
 function dirPool(pens, dir, need) {
   for (const wdn of [1, 1.4, 1.8]) { const r = pens.filter(p => inDir(p, dir, wdn)); if (r.length >= need) return r; }
   return pens.filter(p => inDir(p, dir, 2.5));
@@ -68,23 +78,29 @@ function moodTarget(lab, mood) {
   return fromOklch([L, C, h]);
 }
 
-function themePalette(all, key, count, lockedList, rnd, dir = 'any', mood = 'all') {
+function themePalette(all, key, count, lockedList, rnd, dir = [], mood = 'all') {
+  const dirs = dirList(dir);
   const theme = THEMES[key] || THEMES.spring;
   const W = l => [l[0], l[1] * 1.8, l[2] * 1.8];
   const dW = (a, b) => deltaE(W(a), W(b));
   const used = new Set(lockedList.map(p => p.code));
   const bases = [...lockedList];
   // blanda temats färger och ta så många som behövs
-  let pool = dir === 'any' ? all : dirPool(all, dir, count * 3);
-  if (mood !== 'all') { const mp = pool.filter(MOODS[mood]); if (mp.length >= count * 2) pool = mp; else { const ma = all.filter(MOODS[mood]); if (dir === 'any' && ma.length >= count * 2) pool = ma; } }
-  const slots = theme.colors.map(h => steerTarget(moodTarget(hexToOklab(h), mood), dir)).map(v => [rnd(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const moodPool = src => { if (mood === 'all') return src; const mp = src.filter(MOODS[mood]); return mp.length >= 2 ? mp : src; };
+  let pool = dirs.length ? dirPool(all, dirs, count * 3) : all;
+  if (mood !== 'all') { const mp = pool.filter(MOODS[mood]); if (mp.length >= count * 2) pool = mp; else { const ma = all.filter(MOODS[mood]); if (!dirs.length && ma.length >= count * 2) pool = ma; } }
+  const shuffled = theme.colors.map(h => moodTarget(hexToOklab(h), mood)).map(v => [rnd(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  // varje plats får en riktning i tur och ordning (röd, grön, röd, grön …) så att alla valda färger kommer med
+  const slotDir = k => (dirs.length ? dirs[k % dirs.length] : null);
+  const slots = shuffled.map((v, k) => (slotDir(k) ? steerTarget(v, slotDir(k)) : v));
+  const slotPool = k => (slotDir(k) ? moodPool(dirPool(all, slotDir(k), 3)) : pool);
   let i = 0;
   while (bases.length < count && i < slots.length * 2) {
-    const target = slots[i % slots.length]; i++;
-    const minD = dir === 'any' && mood === 'all' ? 10 : 5;
+    const k = i % slots.length; const target = slotDir(bases.length) ? steerTarget(shuffled[k], slotDir(bases.length)) : slots[k]; const src = slotPool(bases.length); i++;
+    const minD = !dirs.length && mood === 'all' ? 10 : 5;
     let cands = [];
     for (const md of [minD, minD / 2, 0]) {
-      cands = pool.filter(p => !used.has(p.code) && bases.every(b => deltaE(b.lab, p.lab) >= md))
+      cands = src.filter(p => !used.has(p.code) && bases.every(b => deltaE(b.lab, p.lab) >= md))
         .map(p => ({ p, d: dW(p.lab, target) })).filter(c => c.d <= 26).sort((a, b) => a.d - b.d).slice(0, 4);
       if (cands.length) break;
     }
@@ -131,12 +147,13 @@ const HARMONY = {
  * @param {object} o.anchor valfri startpenna
  * @param {Array}  o.locks  låsta grundfärger (pennor) som ska ligga kvar
  */
-export function generatePalette({ pens, type = 'random', mood = 'all', theme = 'spring', count = 4, anchor = null, locks = [], dir = 'any', rnd = Math.random }) {
+export function generatePalette({ pens, type = 'random', mood = 'all', theme = 'spring', count = 4, anchor = null, locks = [], dir = [], rnd = Math.random }) {
+  const dirs = dirList(dir);
   const all = withLch(pens);
   const byCode = new Map(all.map(p => [p.code, p]));
   if (type === 'theme') {
     const lockedT = locks.map(p => byCode.get(p.code)).filter(Boolean).slice(0, count);
-    const { bases, used } = themePalette(all, theme, count, lockedT, rnd, dir, mood);
+    const { bases, used } = themePalette(all, theme, count, lockedT, rnd, dirs, mood);
     const lockedSet = new Set(lockedT.map(p => p.code));
     return { bases: bases.map(p => ({ pen: p, locked: lockedSet.has(p.code), shadows: shadowsFor(p, all, used) })), type, mood };
   }
@@ -147,9 +164,9 @@ export function generatePalette({ pens, type = 'random', mood = 'all', theme = '
   const harmonic = type !== 'random' && mood !== 'grey';
   let pool = all.filter(moodOk);
   if (harmonic) pool = pool.filter(p => p.C >= GREY);
-  if (dir !== 'any' && (type === 'random' || type === 'mono')) {
-    const dp = dirPool(pool, dir, count * 2);
-    pool = dp.length >= count ? dp : dirPool(all, dir, count * 2);
+  if (dirs.length && (type === 'random' || type === 'mono')) {
+    const dp = dirPool(pool, dirs, count * 2);
+    pool = dp.length >= count ? dp : dirPool(all, dirs, count * 2);
   }
   if (!pool.length) pool = all;
 
@@ -164,7 +181,7 @@ export function generatePalette({ pens, type = 'random', mood = 'all', theme = '
   }
 
   const h0 = start.h;
-  const minDist = type === 'mono' ? 7 : dir !== 'any' ? 8 : 14;
+  const minDist = type === 'mono' ? 7 : dirs.length ? 8 : 14;
   const farEnough = p => bases.every(b => !b || deltaE(b.lab, p.lab) >= minDist);
 
   for (let i = 0; i < count; i++) {
@@ -188,6 +205,8 @@ export function generatePalette({ pens, type = 'random', mood = 'all', theme = '
       }
     } else {
       cands = pool.filter(p => !used.has(p.code) && farEnough(p));
+      // flera riktningar: plats i hämtas ur riktning i (runt-om) så att varje vald färg kommer med
+      if (dirs.length > 1) { const own = cands.filter(p => inDir(p, dirs[i % dirs.length])); if (own.length) cands = own; }
     }
     if (!cands.length) cands = all.filter(p => !used.has(p.code));
     const pick = pickRandom(cands, rnd);
