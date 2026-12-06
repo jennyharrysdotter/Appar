@@ -435,15 +435,15 @@
   },
   {
    "namn": "Tapicante",
-   "kok": "Latinamerikanskt",
+   "kok": "Mexikanskt & tacos",
    "omrade": "Centrum",
    "pris": 1,
-   "beskrivning": "Liten tacobar som började som foodtruck, med många vegetariska fyllningar.",
+   "beskrivning": "Liten tacobar som började som foodtruck, mexikanskt med modern touch och många vegetariska fyllningar. Har två ställen i stan.",
    "adress": "Drottninggatan 8"
   },
   {
    "namn": "Lilly's Bar",
-   "kok": "Latinamerikanskt",
+   "kok": "Mexikanskt & tacos",
    "omrade": "Centrum",
    "pris": 2,
    "beskrivning": "Mexikansk mat och bar.",
@@ -840,6 +840,38 @@
    "pris": 2,
    "beskrivning": "Liten gömställe-bar med mat och kreativa cocktails.",
    "adress": "Drottninggatan 1B"
+  },
+  {
+   "namn": "Taquesitoz",
+   "kok": "Mexikanskt & tacos",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Restaurang och cocktailbar med mexikansk streetfood: tacos, nachos, burritos och bowls.",
+   "adress": "Dragarbrunnsgatan 17"
+  },
+  {
+   "namn": "Zócalo",
+   "kok": "Mexikanskt & tacos",
+   "omrade": "Centrum",
+   "pris": 1,
+   "beskrivning": "Fresh Mex i stil med San Franciscos taquerior: burritos, tacos och bowls, snabbt och prisvärt.",
+   "adress": "Dragarbrunnsgatan 50A"
+  },
+  {
+   "namn": "Taco Bar Östra Ågatan",
+   "kok": "Mexikanskt & tacos",
+   "omrade": "Centrum",
+   "pris": 1,
+   "beskrivning": "Tex-mex-klassiker vid ån med tacos, burritos, sallader och vegetariskt.",
+   "adress": "Östra Ågatan 11"
+  },
+  {
+   "namn": "Taco Bar Gränbystaden",
+   "kok": "Mexikanskt & tacos",
+   "omrade": "Gränby",
+   "pris": 1,
+   "beskrivning": "Tex-mex med tacos och burritos, bra efter shoppingen i Gränby.",
+   "adress": "Gränbystaden"
   }
  ]
 }
