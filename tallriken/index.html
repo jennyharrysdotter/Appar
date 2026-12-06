@@ -186,12 +186,13 @@ function filtered(){
     .sort((a,b)=>a.namn.localeCompare(b.namn,"sv"));
 }
 
+function webUrl(r){return r.webb||"https://www.google.com/search?q="+encodeURIComponent(r.namn+" "+(r.adress||"")+" Uppsala restaurang")}
 function mapsUrl(r){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r.namn+" "+(r.adress||"")+" Uppsala")}
 
 function card(r){
   const li=document.createElement("li"); li.className="r"+(been(r.namn)?" been":"");
   const m=mine[r.namn]||{};
-  li.innerHTML='<div class="top"><h3></h3><button class="tick" type="button"></button></div><p class="meta"></p><p class="desc"></p><div class="links"><a target="_blank" rel="noopener">Visa på kartan</a></div>';
+  li.innerHTML='<div class="top"><h3></h3><button class="tick" type="button"></button></div><p class="meta"></p><p class="desc"></p><div class="links"><a class="web" target="_blank" rel="noopener">Hemsida & boka bord</a><a class="map" target="_blank" rel="noopener">Visa på kartan</a></div>';
   li.querySelector("h3").textContent=r.namn;
   const meta=li.querySelector(".meta");
   const b=document.createElement("b");b.textContent=r.kok;meta.appendChild(b);
@@ -199,7 +200,7 @@ function card(r){
   if(r.pris){const s=document.createElement("span");s.className="price";s.textContent=PRIS[r.pris];meta.appendChild(s)}
   if(r.egen) meta.append(" · tillagd av dig");
   const d=li.querySelector(".desc"); if(r.beskrivning) d.textContent=r.beskrivning; else d.remove();
-  li.querySelector("a").href=mapsUrl(r);
+  li.querySelector("a.map").href=mapsUrl(r); li.querySelector("a.web").href=webUrl(r);
   const t=li.querySelector(".tick");
   t.setAttribute("aria-pressed",been(r.namn)); t.textContent=been(r.namn)?"✓ Varit här":"Varit här?";
   t.addEventListener("click",()=>{
@@ -233,11 +234,11 @@ $("go").addEventListener("click",()=>{
   const p=$("pick"); p.hidden=false; p.innerHTML="";
   if(!pool.length){p.innerHTML='<p>Du har ätit på alla ställen i listan. Imponerande! Lägg till fler längst ner.</p>';return}
   const r=pool[Math.floor(Math.random()*pool.length)];
-  p.innerHTML='<p class="eyebrow">Testa den här</p><h3></h3><p class="meta"></p><p></p><a target="_blank" rel="noopener" style="color:var(--herb);font-weight:600">Visa på kartan</a>';
+  p.innerHTML='<p class="eyebrow">Testa den här</p><h3></h3><p class="meta"></p><p></p><p class="links" style="display:flex;gap:14px;flex-wrap:wrap"><a class="web" target="_blank" rel="noopener" style="color:var(--herb);font-weight:600">Hemsida & boka bord</a><a class="map" target="_blank" rel="noopener" style="color:var(--herb);font-weight:600">Visa på kartan</a></p>';
   p.querySelector("h3").textContent=r.namn;
   p.querySelector(".meta").textContent=r.kok+" · "+r.omrade+(r.pris?" · "+PRIS[r.pris]:"");
   p.querySelectorAll("p")[2].textContent=r.beskrivning||"";
-  p.querySelector("a").href=mapsUrl(r);
+  p.querySelector("a.map").href=mapsUrl(r); p.querySelector("a.web").href=webUrl(r);
 });
 
 ["q","omrade","pris","status"].forEach(id=>$(id).addEventListener(id==="q"?"input":"change",render));
