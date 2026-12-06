@@ -632,6 +632,214 @@
    "pris": 2,
    "beskrivning": "Taproom med restaurang där en del av ölen bryggs på plats.",
    "adress": "Uppsala centrum"
+  },
+  {
+   "namn": "Krut",
+   "kok": "Internationellt",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Vin-, mat- och spritbar med smårätter och egna signaturdrinkar.",
+   "adress": "Drottninggatan 1A"
+  },
+  {
+   "namn": "Charlies Pub",
+   "kok": "Pub & bar",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Brittisk pub med bangers & mash, fish & chips och öl på fat.",
+   "adress": "Sysslomansgatan 15"
+  },
+  {
+   "namn": "Två Små Svin",
+   "kok": "Svenskt & nordiskt",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Dansk-tjeckisk krog med smørrebrød, tjeckisk öl och snaps.",
+   "adress": "Vaksalagatan 26"
+  },
+  {
+   "namn": "Mister York",
+   "kok": "Amerikanskt & burgare",
+   "omrade": "Centrum",
+   "pris": 1,
+   "beskrivning": "Burgarkedjans ställe mitt på Stora torget.",
+   "adress": "Stora torget 1"
+  },
+  {
+   "namn": "Restaurang Svintorget",
+   "kok": "Internationellt",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Trillers nya restaurang i Lumi vid resecentrum, med lunch, middag och stort vinfokus.",
+   "adress": "Dragarbrunnsgatan 79"
+  },
+  {
+   "namn": "Ölstugan Tullen",
+   "kok": "Svenskt & nordiskt",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Svensk husmanskost och svensk hantverksöl i ölstugemiljö.",
+   "adress": "Dragarbrunnsgatan 15"
+  },
+  {
+   "namn": "Gloria Bistro",
+   "kok": "Internationellt",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Bistro med trerättersmeny, pizza och bar.",
+   "adress": "Svartbäcksgatan 19"
+  },
+  {
+   "namn": "Taps Wine Bar",
+   "kok": "Pub & bar",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Vinbar med viner från mindre europeiska producenter, syster till Taps Beer Bar.",
+   "adress": "S:t Johannesgatan 23M"
+  },
+  {
+   "namn": "Monster Chicken",
+   "kok": "Asiatiskt",
+   "omrade": "Centrum",
+   "pris": 1,
+   "beskrivning": "Koreansk friterad kyckling med heta såser, snabbt och enkelt.",
+   "adress": "S:t Per Gallerian"
+  },
+  {
+   "namn": "Bonté Brasserie & Bar",
+   "kok": "Franskt",
+   "omrade": "Centrum",
+   "pris": 3,
+   "beskrivning": "Klassisk fransk brasserie med sydeuropeiska influenser, i Radisson Blu vid stationen.",
+   "adress": "Stationsgatan 4"
+  },
+  {
+   "namn": "Kappa Bar",
+   "kok": "Pub & bar",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Amerikansk och mexikansk streetfood, drinkar, quiz och stand-up.",
+   "adress": "Svartbäcksgatan 29"
+  },
+  {
+   "namn": "Bacán",
+   "kok": "Latinamerikanskt",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Latinsk-asiatisk fusion och drinkar.",
+   "adress": "Dragarbrunnsgatan 18"
+  },
+  {
+   "namn": "Piatéla",
+   "kok": "Grekiskt",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Grekiskt-italienskt med förrättsplock du sätter ihop själv, kött och pizza.",
+   "adress": "Kvarntorget 3"
+  },
+  {
+   "namn": "Blackstone Steakhouse",
+   "kok": "Kött & grill",
+   "omrade": "Centrum",
+   "pris": 3,
+   "beskrivning": "Stekhus där köttet tillagas på het lavasten vid bordet, även pizza.",
+   "adress": "Dragarbrunnsgatan 16"
+  },
+  {
+   "namn": "Heaven Grill de Brazil",
+   "kok": "Latinamerikanskt",
+   "omrade": "Centrum",
+   "pris": 3,
+   "beskrivning": "Brasiliansk grill med kött och cocktails, nattklubb fredag och lördag.",
+   "adress": "Drottninggatan 3A"
+  },
+  {
+   "namn": "Tjuren",
+   "kok": "Kött & grill",
+   "omrade": "Centrum",
+   "pris": 3,
+   "beskrivning": "Grillrestaurang där du sätter ihop din egen middag av kött, fisk och tillbehör.",
+   "adress": "Övre Slottsgatan 12"
+  },
+  {
+   "namn": "Knifetown Burgers",
+   "kok": "Amerikanskt & burgare",
+   "omrade": "Kungsängen",
+   "pris": 1,
+   "beskrivning": "Burgare, friterad kyckling och amerikanska pannkakor.",
+   "adress": "Kungsängsvägen 19B"
+  },
+  {
+   "namn": "Negai",
+   "kok": "Japanskt & sushi",
+   "omrade": "Centrum",
+   "pris": 1,
+   "beskrivning": "Asiatiskt med sushi, wok och poké till bra pris.",
+   "adress": "Vaksalagatan 10"
+  },
+  {
+   "namn": "Frans Bistro & Bar",
+   "kok": "Internationellt",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Modern bistro och bar med världsinspirerad meny, och helgbrunch med eggs benedict och ostron.",
+   "adress": "Dragarbrunnsgatan"
+  },
+  {
+   "namn": "Naan & Chili",
+   "kok": "Indiskt",
+   "omrade": "Centrum",
+   "pris": 1,
+   "beskrivning": "Klassiskt indiskt: tandoori, balti, biryani och många vegetariska rätter.",
+   "adress": "Vaksalagatan 37"
+  },
+  {
+   "namn": "Taste of Bangla",
+   "kok": "Indiskt",
+   "omrade": "Centrum",
+   "pris": 1,
+   "beskrivning": "Liten bangladeshisk restaurang i ett glashus nära Svandammen, hemlagat och mycket vegetariskt. Boka gärna.",
+   "adress": "Sjukhusgatan"
+  },
+  {
+   "namn": "Churchill Arms",
+   "kok": "Pub & bar",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Engelsk pub med bra pubmat, stort ölutbud och whisky.",
+   "adress": "S:t Olofsgatan 30"
+  },
+  {
+   "namn": "Bryggeriet Ångkvarn",
+   "kok": "Pub & bar",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Uppsalas första bryggeripub vid Fyrisån, med bryggeriet synligt bakom baren och lokala råvaror.",
+   "adress": "Östra Ågatan 59"
+  },
+  {
+   "namn": "Bistrån",
+   "kok": "Svenskt & nordiskt",
+   "omrade": "Kungsängen",
+   "pris": 2,
+   "beskrivning": "Liten mysig bistro vid ån med kalvköttbullar, hjort och röding och ett bra vinutbud.",
+   "adress": "Östra Ågatan 115"
+  },
+  {
+   "namn": "Baras Sällskap",
+   "kok": "Pub & bar",
+   "omrade": "Centrum",
+   "pris": 1,
+   "beskrivning": "Mysig pub med god mat, goda drinkar och bra priser.",
+   "adress": "Kungsgatan 57A"
+  },
+  {
+   "namn": "Baras Gömställe",
+   "kok": "Pub & bar",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Liten gömställe-bar med mat och kreativa cocktails.",
+   "adress": "Drottninggatan 1B"
   }
  ]
 }
