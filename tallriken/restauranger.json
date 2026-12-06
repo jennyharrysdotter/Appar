@@ -1,5 +1,5 @@
 {
- "uppdaterad": "2026-11-21",
+ "uppdaterad": "2026-12-06",
  "restauranger": [
   {
    "namn": "Villa Anna",
@@ -615,6 +615,22 @@
    "omrade": "Centrum",
    "pris": 2,
    "beskrivning": "Brasserie och sportbar där du också kan spela pingis, dart, biljard och shuffleboard.",
+   "adress": "Uppsala centrum"
+  },
+  {
+   "namn": "L'Alessandro",
+   "kok": "Italienskt",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Italiensk restaurang vid Vaksala torg från Alex Khachatryan, som tidigare drev Trattoria Alessandro.",
+   "adress": "Vaksala torg"
+  },
+  {
+   "namn": "Beer Monkey",
+   "kok": "Pub & bar",
+   "omrade": "Centrum",
+   "pris": 2,
+   "beskrivning": "Taproom med restaurang där en del av ölen bryggs på plats.",
    "adress": "Uppsala centrum"
   }
  ]

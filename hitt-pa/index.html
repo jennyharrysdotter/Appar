@@ -133,7 +133,7 @@ li button{background:none;border:0;color:var(--plum);font:600 13px var(--body);c
   </section>
 
   <section class="events">
-    <div class="evhead"><h2>Händer i Uppsala</h2><span class="eyebrow" id="updated">Uppdaterad 29 nov</span></div>
+    <div class="evhead"><h2>Händer i Uppsala</h2><span class="eyebrow" id="updated">Uppdaterad 6 dec</span></div>
     <div class="chips" id="evfilter" role="group" aria-label="Filtrera evenemang">
       <button type="button" data-v="" aria-pressed="true">Allt</button><button type="button" data-v="musik" aria-pressed="false">Musik</button><button type="button" data-v="dans" aria-pressed="false">Dans</button><button type="button" data-v="kultur" aria-pressed="false">Kultur</button><button type="button" data-v="skapa" aria-pressed="false">Skapa</button><button type="button" data-v="marknad" aria-pressed="false">Julmarknader</button>
     </div>
@@ -143,7 +143,7 @@ li button{background:none;border:0;color:var(--plum);font:600 13px var(--body);c
   </section>
 
   <section class="events" id="konserter">
-    <div class="evhead"><h2>Konsertkalender</h2><span class="eyebrow" id="kUpdated">Uppdaterad 29 nov</span></div>
+    <div class="evhead"><h2>Konsertkalender</h2><span class="eyebrow" id="kUpdated">Uppdaterad 6 dec</span></div>
     <p class="empty" style="color:var(--muted);font-size:14.5px">Alla scener på ett ställe, flera månader framåt. Köp biljett i tid till det du inte vill missa.</p>
     <div class="chips" id="kfilter" role="group" aria-label="Filtrera scen"></div>
     <ul id="klist"></ul>
@@ -366,6 +366,17 @@ const E=[
 ["2027-01-29","12:15","Lunchkonsert: Judy Garland","Karin Grönberg sjunger Judy Garland mitt på dagen.","Uppsala Konsert & Kongress","musik","https://ukk.se/lunchkonsert-judy-garland/"],
 ["2027-01-30","19:00","Januarikalaset med Jacke Sjödin","Show med musik, humor och gäster.","Uppsala Konsert & Kongress","kultur","https://ukk.se/januarikalaset-2027-jacke-sjodin-med-gaster/"],
 ["2027-01-31","19:30","Ane Brun","Ane Brun på turné med nya skivan.","Uppsala Konsert & Kongress","musik","https://ukk.se/ane-brun-i-thought-we-were-the-same-tour/"],
+["2027-01-08","21:00","Per Persson & Nya Packet","Livemusik i jazzklubben.","Katalin and all that jazz","musik","https://stadsevent.se/uppsala/evenemang/katalin-and-all-that-jazz/47982/per-persson-och-nya-packet"]
+["2027-01-09","20:00","Elvis Presley Birthday Concert","Elvis firas på födelsedagen med en hel kväll rock'n'roll. Perfekt att bugga till.","Katalin","musik","https://stadsevent.se/uppsala/evenemang/katalin/45081/elvis-presley-birthday-concert-2027"]
+["2027-01-13","20:00","Jonas Knutsson: konsert och jamsession","Saxofonisten spelar och sedan blir det jam. Ta med ditt instrument om du vågar.","Katalin","musik","https://stadsevent.se/uppsala/evenemang/katalin-uppsala/64356/jonas-knutsson-konsert-och-jamsession"]
+["2027-01-15","19:00","Melodiquizet med Jacke Sjödin","Musikquiz på Blackbird. Bilda lag på plats eller ta med vänner.","Blackbird","kultur","https://stadsevent.se/uppsala/evenemang/blackbird/65594/melodiquizet-med-jacke-sjödin"]
+["2027-01-16","20:00","TMS Bowie: Low + Heroes","Bowies Berlinskivor live.","Katalin","musik","https://stadsevent.se/uppsala/evenemang/katalin/49685/tms-bowie-low-heroes"]
+["2027-01-17","18:00","Bachs Juloratorium IV–VI","Collegium Cantorum och Stefanoskören avslutar julen i domkyrkan.","Uppsala domkyrka","musik","https://stadsevent.se/uppsala/evenemang/uppsala-domkyrka/52258/collegium-cantorum-stefanoskören-m-fl-j-s-bachs-juloratorium-iv-vi"]
+["2027-01-22","20:00","LKN","Konsert i jazzklubben.","Katalin and all that jazz","musik","https://stadsevent.se/uppsala/evenemang/katalin-and-all-that-jazz/47887/lkn"]
+["2027-01-23","20:00","Rockgala för Barncancerfonden","Rockkväll till förmån för Barncancerfonden.","Katalin and all that jazz","musik","https://stadsevent.se/uppsala/evenemang/katalin-and-all-that-jazz/60667/rockgala-till-förmån-för-barncancerfonden"]
+["2027-01-29","18:00","Asiatisk middagsupplevelse","En middag med asiatiska smaker. Kolla menyn och boka i förväg.","Kaija, Stallet","kultur","https://stadsevent.se/uppsala/evenemang/kaija-stallet/56229/asiatisk-middagsupplevelse"]
+["2027-01-30","20:00","Soul Pack: Motown & Beatles","Soul och Beatles att dansa till.","Katalin","musik","https://stadsevent.se/uppsala/evenemang/katalin/61530/soul-pack-motown-och-beatles"]
+["2027-01-31","19:00","Vi är däggdjur","Dans och teater i Gottsunda.","Gottsunda Dans & Teater","kultur","https://stadsevent.se/uppsala/evenemang/gottsunda-dans-och-teater/59878/vi-är-däggdjur"]
 ];
 
 /* Konsertkalender: [datum, tid, titel, scen, genre, länk, status] · scen: ukk|katalin|teater|domkyrkan|blackbird|ovrigt · status: ""|"slut" */
@@ -455,6 +466,16 @@ const K=[
 ["2027-04-29","19:00","Valborg: Uppsala Kammarorkester","ukk","Klassiskt","https://ukk.se/valborg-uppsala-kammarorkester/",""],
 ["2027-05-08","","The Orb","katalin","Elektroniskt","https://www.songkick.com/venues/2467809-katalin-uppsala",""],
 ["2027-05-20","19:00","Tjajkovskijs pianokonsert: Uppsala Kammarorkester","ukk","Klassiskt","https://ukk.se/tjajkovskijs-pianokonsert-uppsala-kammarorkester/",""],
+["2027-01-08","21:00","Per Persson & Nya Packet","katalin","Jazz","https://stadsevent.se/uppsala/evenemang/katalin-and-all-that-jazz/47982/per-persson-och-nya-packet",""]
+["2027-01-09","20:00","Elvis Presley Birthday Concert","katalin","Rock'n'roll","https://stadsevent.se/uppsala/evenemang/katalin/45081/elvis-presley-birthday-concert-2027",""]
+["2027-01-13","20:00","Jonas Knutsson: konsert och jamsession","katalin","Jazz","https://stadsevent.se/uppsala/evenemang/katalin-uppsala/64356/jonas-knutsson-konsert-och-jamsession",""]
+["2027-01-14","20:00","Nicole Sabouné","katalin","Pop","https://stadsevent.se/uppsala/evenemang/katalin-and-all-that-jazz/62630/nicole-saboune",""]
+["2027-01-16","20:00","TMS Bowie: Low + Heroes","katalin","Rock","https://stadsevent.se/uppsala/evenemang/katalin/49685/tms-bowie-low-heroes",""]
+["2027-01-17","18:00","Bachs Juloratorium IV–VI","domkyrkan","Kör & klassiskt","https://stadsevent.se/uppsala/evenemang/uppsala-domkyrka/52258/collegium-cantorum-stefanoskören-m-fl-j-s-bachs-juloratorium-iv-vi",""]
+["2027-01-22","20:00","LKN","katalin","Pop","https://stadsevent.se/uppsala/evenemang/katalin-and-all-that-jazz/47887/lkn",""]
+["2027-01-23","19:30","The Pär Lindh Project","blackbird","Progrock","https://stadsevent.se/uppsala/evenemang/blackbird/52552/the-pär-lindh-project",""]
+["2027-01-29","20:00","Hannes Aitman","katalin","Pop","https://stadsevent.se/uppsala/evenemang/katalin-and-all-that-jazz/28801/hannes-aitman",""]
+["2027-01-30","20:00","Soul Pack: Motown & Beatles","katalin","Soul","https://stadsevent.se/uppsala/evenemang/katalin/61530/soul-pack-motown-och-beatles",""]
 ];
 
 const CAT={udda:"Udda & annorlunda",marknad:"Marknad",skapa:"Skapa & prova på",musik:"Musik",dans:"Dans",kultur:"Kultur",aktiv:"Röra på mig",natur:"Natur",mat:"Mat & dryck",lara:"Lära mig nytt",utflykt:"Utflykt"};
