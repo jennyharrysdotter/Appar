@@ -62,7 +62,7 @@ const dict = {
     help: {
       image: ['Färger från bild', [
         'Appen hittar bildens viktigaste färger och matchar varje färg mot närmaste penna i din samling. Allt sker i telefonen – bilden skickas ingenstans och sparas inte.',
-        'Vänster ruta = färgen i bilden, höger ruta = närmaste penna. ΔE visar hur nära de ligger: under 3 mycket nära, över 10 finns ingen riktigt nära penna (⚠).',
+        'Varje rad visar färgen i bilden → din närmaste penna (en penna per rad). ΔE visar hur nära de ligger: under 3 mycket nära, över 10 finns ingen riktigt nära penna (⚠).',
         'Rätta ljuset: finns vitt papper i bilden rättas ljuset mot det (som vitbalans), och papperet räknas inte som en färg.',
         'Bara papperet: bord, hand eller mörk bakgrund runt teckningen klipps bort automatiskt.',
         'Räkna inte svart: svarta konturer från tusch eller fineliner räknas inte, så att markerfärgerna syns. Slå av om du har färglagt med svart markerpenna.',
@@ -144,7 +144,8 @@ const dict = {
     imgOptLight: 'Rätta ljuset', imgOptCrop: 'Bara papperet', imgOptBlack: 'Räkna inte svart',
     imgCropped: 'Bakgrunden runt papperet är bortklippt.', imgBlackOff: (p) => `Svarta konturer (${p} %) räknas inte.`,
     imgPaperDisable: 'Rätta inte', imgPaperEnable: 'Rätta ljuset', imgNoPaper: 'Inget vitt papper hittades – färgerna tas som de är.',
-    imgCount: 'Antal färger', imgLegendImage: 'Färg i bilden', imgLegendPen: 'Närmaste penna',
+    imgCount: 'Antal färger', imgCapImage: 'Bild', imgCapPen: 'Penna',
+    imgPairHint: 'Varje rad: färgen i bilden → din närmaste penna. Ju mer lika rutorna är, desto bättre stämmer det.', imgLegendImage: 'Färg i bilden', imgLegendPen: 'Närmaste penna',
     imgTapHint: 'Tryck på en rad för att byta till en annan penna. Procent = hur stor del av bilden färgen täcker.',
     imgUse: 'Använd som palett', imgUsed: 'Paletten är klar – med skuggor', imgEmpty: 'Hittade inga färger i bilden.',
     imgNoteTitle: 'Appen ser färger, inte pennor. ', imgNote: 'Blandade eller lagrade färger matchas mot den penna som ligger närmast. Foto i dagsljus med vitt papper i bild ger bäst resultat.',

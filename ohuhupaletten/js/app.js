@@ -247,9 +247,12 @@ function viewImageCard() {
     <div class="ctrl" style="margin:12px 0"><div class="label" style="margin:0">${t('imgCount')}</div>
       <div class="stepper"><button data-act="imgN" data-d="-1" aria-label="Färre">−</button><span>${IMG.n}</span><button data-act="imgN" data-d="1" aria-label="Fler">+</button></div></div>
     ${items.length ? `<div class="band">${items.map(i => `<div style="background:${i.pen.hex};flex:${Math.max(0.35, i.share / total * items.length)}"></div>`).join('')}</div>
-    <div class="imglegend"><span>${t('imgLegendImage')}</span><span>${t('imgLegendPen')}</span></div>
+    <p class="small" style="margin:8px 2px 0">${t('imgPairHint')}</p>
     <ul class="plist">${items.map((i, k) => `<li class="prow" data-act="imgAlt" data-k="${k}">
-        <div class="pair"><i style="background:${i.hex}"></i><i style="background:${i.pen.hex}"></i></div>
+        <div class="pair2" aria-label="${t('imgLegendImage')} → ${t('imgLegendPen')}">
+          <figure><i style="background:${i.hex}"></i><figcaption>${t('imgCapImage')}</figcaption></figure>
+          <span class="arrow">→</span>
+          <figure><i style="background:${i.pen.hex}"></i><figcaption>${t('imgCapPen')}</figcaption></figure></div>
         <div class="txt"><div class="code">${esc(i.pen.code)}${i.pen.uncertain ? ' <span class="small">≈</span>' : ''}</div><div class="nm">${esc(sub(i.pen))}</div></div>
         <div style="text-align:right"><div class="de ${i.d > FAR ? 'far' : ''}">ΔE ${fmt(i.d)}${i.d > FAR ? ' ⚠' : ''}</div><div class="small">${Math.round(i.share / total * 100)} %</div></div></li>`).join('')}</ul>
     <p class="small" style="margin:8px 2px 0">${t('imgTapHint')}</p>
