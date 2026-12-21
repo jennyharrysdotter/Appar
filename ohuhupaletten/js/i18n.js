@@ -2,7 +2,7 @@
 const dict = {
   sv: {
     appTagline: 'Övergångar med pennorna du äger',
-    navBlend: 'Övergångar', navPalette: 'Paletter', navFavorites: 'Favoriter', navMarkers: 'Mina pennor', navInfo: 'Om',
+    navBlend: 'Övergångar', navPalette: 'Paletter', navFavorites: 'Favoriter', navMarkers: 'Mina pennor', navInfo: 'Verktyg',
     start: 'Start', end: 'Slut', choose: 'Välj penna', swapEnds: 'Byt plats på start och slut',
     steps: 'Pennor i övergången', path: 'Väg', pathDirect: 'Direkt', pathVivid: 'Via färghjulet',
     pathDirectHint: 'Går rakt mellan färgerna. Mellanstegen blir mjuka och lite dämpade – bra för skuggor, naturtoner och övergångar mot grått eller brunt.', pathVividHint: 'Följer färghjulet och behåller färgstyrkan. Gul till grön går via gulgrönt, gul till röd via orange – bra när du vill ha en klar och levande skala.',
@@ -153,6 +153,14 @@ const dict = {
     sheetHint: 'Ett A4-blad med provrutor och övningar. Dela det till din skrivare eller spara bilden och skriv ut senare.', sheetSaved: 'Bilden är sparad i Hämtade filer',
     mViewList: 'Lista', mViewShade: 'Skuggordning',
     shadeIntro: 'Dina pennor per färg, från ljus till mörk. Pennor som står bredvid varandra passar bra att lägga i lager. Tryck på en penna för att se detaljer.',
+    convTitle: 'Färgomvandlare', convIntro: 'Skriv en HEX-kod eller välj en färg – se vilka av dina pennor som ligger närmast.', convYour: 'Färg',
+    chartTitle: 'Blandningskarta', chartIntro: 'Välj 2–8 pennor och få ett utskrivbart rutnät där varje penna läggs ovanpå varje annan.',
+    chartAdd: 'Lägg till penna', chartFromPal: 'Från senaste paletten', chartFromBlend: 'Från senaste övergången', chartClear: 'Rensa', chartMake: 'Skapa blandningskarta',
+    guideTitle: 'Färgläggningsguide', guideIntro: 'Ladda upp en målarbild, tryck där en färg ska vara och välj penna. Du får en utskrivbar guide med nummer och pennkoder.',
+    guidePick: 'Välj målarbild', guideOther: 'Välj en annan bild', guideTapHint: 'Tryck i bilden för att lägga till en färg. Tryck på en siffra för att byta penna eller ta bort.',
+    guideNoPen: 'Ingen penna vald', guideMake: 'Skapa guide', guideChoose: (n) => `Penna för nr ${n}`, guidePinTitle: (n) => `Nr ${n}`,
+    guideChange: 'Byt penna', guideRemove: 'Ta bort',
+    shadeGuide: 'Skuggning i samma ton', shadeGuideHint: 'Ljusare till vänster, mörkare till höger. Använd dem för toning och skuggor.', shadeGuideNone: 'Inga andra pennor i samma ton.',
     palSeasons: 'Årstider', palHolidays: 'Högtider',
     th_spring: 'Vår', th_summer: 'Sommar', th_autumn: 'Höst', th_winter: 'Vinter',
     th_christmas: 'Jul', th_easter: 'Påsk', th_midsummer: 'Midsommar', th_halloween: 'Halloween', th_valentine: 'Alla hjärtans dag', th_newyear: 'Nyår',

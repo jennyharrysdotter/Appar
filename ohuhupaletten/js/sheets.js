@@ -113,3 +113,65 @@ export async function shareOrDownload(canvas, filename) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
   return 'downloaded';
 }
+
+/** Blandningskarta: rutnät där radens penna läggs först och kolumnens penna ovanpå. */
+export function blendingChart(pens, title = '') {
+  const ctx = setup('Blandningskarta', title || pens.map(p => p.code).join(' · '));
+  const { g } = ctx;
+  heading(ctx, 'Så gör du', 'Diagonalen: bara pennan. Övriga rutor: radens penna först, kolumnens penna ovanpå.');
+  const n = pens.length, head = 130;
+  const cell = Math.min(150, (W - 2 * M - head) / n, (H - ctx.y - 160 - head) / n);
+  const x0 = M + head, y0 = ctx.y + head;
+  pens.forEach((p, i) => {
+    // kolumnrubrik
+    const cx = x0 + i * cell + cell / 2;
+    g.fillStyle = p.hex; g.beginPath(); g.roundRect(cx - 20, ctx.y + 30, 40, 40, 8); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = INK; g.font = '700 20px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(p.code, cx, ctx.y + 100); g.textAlign = 'left';
+    // radrubrik
+    const ry = y0 + i * cell + cell / 2;
+    g.fillStyle = p.hex; g.beginPath(); g.roundRect(M, ry - 20, 40, 40, 8); g.fill(); g.stroke();
+    g.fillStyle = INK; g.fillText(p.code, M + 50, ry + 7);
+  });
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const x = x0 + c * cell, y = y0 + r * cell;
+    g.strokeStyle = LINE; g.lineWidth = 2; g.strokeRect(x + 4, y + 4, cell - 8, cell - 8);
+    if (r === c) { g.fillStyle = SOFT; g.font = '400 16px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('ren', x + cell / 2, y + cell - 14); g.textAlign = 'left'; }
+  }
+  g.fillStyle = SOFT; g.font = '400 20px system-ui, sans-serif';
+  g.fillText('↓ först  ·  → ovanpå', M, y0 + n * cell + 44);
+  return ctx.c;
+}
+
+/** Färgläggningsguide: bilden med numrerade nålar och en förklaring med pennkoder. */
+export function coloringGuide(img, pins, getPen, title = '') {
+  const ctx = setup('Färgläggningsguide', title);
+  const { g } = ctx;
+  const maxW = W - 2 * M, maxH = 1050;
+  const s = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+  const iw = img.naturalWidth * s, ih = img.naturalHeight * s, ix = M + (maxW - iw) / 2, iy = ctx.y;
+  g.drawImage(img, ix, iy, iw, ih);
+  g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 1; g.strokeRect(ix, iy, iw, ih);
+  pins.forEach((p, i) => {
+    const pen = getPen(p.code), x = ix + p.x * iw, y = iy + p.y * ih;
+    g.fillStyle = pen?.hex || '#bbb'; g.beginPath(); g.arc(x, y, 19, 0, 7); g.fill();
+    g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = INK; g.beginPath(); g.arc(x, y, 21, 0, 7); g.stroke();
+    g.fillStyle = INK; g.font = '800 20px system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - 13, y - 12, 26, 24, 6); g.fill();
+    g.fillStyle = INK; g.fillText(String(i + 1), x, y + 7); g.textAlign = 'left';
+  });
+  ctx.y = iy + ih + 60;
+  heading(ctx, 'Pennor');
+  // slå ihop nålar med samma penna
+  const byCode = new Map();
+  pins.forEach((p, i) => { if (!p.code) return; if (!byCode.has(p.code)) byCode.set(p.code, []); byCode.get(p.code).push(i + 1); });
+  const cols = 2, cw = (W - 2 * M) / cols; let k = 0;
+  for (const [code, nums] of byCode) {
+    const pen = getPen(code); const x = M + (k % cols) * cw, y = ctx.y + Math.floor(k / cols) * 52;
+    if (y > H - 110) break;
+    chip(g, x, y, pen?.hex, code, 34);
+    g.fillStyle = SOFT; g.font = '400 20px system-ui, sans-serif'; g.fillText('nr ' + nums.join(', '), x + 160, y + 26);
+    k++;
+  }
+  return ctx.c;
+}

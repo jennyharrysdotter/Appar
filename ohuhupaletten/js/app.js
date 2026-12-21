@@ -3,6 +3,7 @@ import * as R from './registry.js';
 import { computeBlend, alternativesFor } from './blend.js';
 import { generatePalette, shadowsFor, withLch, inDir, DIRECTIONS } from './palette.js';
 import { blendSheet, paletteSheet, shareOrDownload } from './sheets.js';
+import { viewTools, onToolsAction, onToolsInput, loadGuideImage } from './tools.js';
 import { deltaE } from './color.js';
 import * as F from './favorites.js';
 import { loadImage, analyzePixels, matchPens, nearestPens } from './image.js';
@@ -466,8 +467,16 @@ function viewInstall() {
   </div>`;
 }
 
+const toolCtx = {
+  t: (...a) => t(...a), esc: x => esc(x), fmt: x => fmt(x), sub: p => sub(p), R,
+  openSheet: (...a) => openSheet(...a), closeSheet: () => closeSheet(), toast: (...a) => toast(...a),
+  openPicker: (...a) => openPicker(...a), render: () => render(), openWorksheet: (...a) => openWorksheet(...a),
+  lastPalette: () => (P.result || []).map(b => b.code),
+  lastBlend: () => (S.result ? S.result.items.map(x => x.pen.code) : []),
+};
+
 function viewInfo() {
-  return viewInstall() + `<div class="card"><h2>${t('aboutTitle')}</h2>
+  return viewTools(toolCtx) + viewInstall() + `<div class="card"><h2>${t('aboutTitle')}</h2>
       ${['about1', 'about2', 'aboutPath', 'about3', 'about4'].map(k => `<p class="muted">${t(k)}</p>`).join('')}</div>
     <div class="card"><h2>${t('dataTitle')}</h2><p class="muted">${t('dataBody')}</p>
       <p class="small">${esc(R.COMMUNITY_LABEL)}</p></div>
@@ -537,12 +546,25 @@ function openAlternatives(i) {
   });
 }
 
+function shadingGuide(p) {
+  const all = withLch(R.colorPens()); const me = all.find(x => x.code === p.code); if (!me) return '';
+  const grey = me.C < 0.04;
+  const same = all.filter(x => x.code !== me.code && (grey ? x.C < 0.05 && Math.abs(x.lab[1] - me.lab[1]) + Math.abs(x.lab[2] - me.lab[2]) < 0.03 : x.C >= Math.max(0.02, me.C * 0.45) && hueDist(x.h, me.h) <= 28));
+  const lighter = same.filter(x => x.L > me.L + 0.03).sort((a, b) => a.L - b.L).slice(0, 3).reverse();
+  const darker = same.filter(x => x.L < me.L - 0.03).sort((a, b) => b.L - a.L).slice(0, 3);
+  const tile = (x, cls = '') => `<div class="shadetile ${cls}"><i style="background:${x.hex}"></i><span>${esc(x.code)}</span></div>`;
+  return `<div class="label">${t('shadeGuide')}</div>
+    <div class="shadestrip">${lighter.map(x => tile(x)).join('')}${tile(me, 'me')}${darker.map(x => tile(x)).join('')}</div>
+    <p class="small" style="margin:4px 2px 0">${lighter.length || darker.length ? t('shadeGuideHint') : t('shadeGuideNone')}</p>`;
+}
+
 function openEditor(code) {
   const isNew = !code;
   const p = isNew ? { code: '', family: '', name: '', set: null, hex: null, hexSource: 'swatch', hexNote: '', isBlender: false, custom: true } : R.getPen(code);
   const sets = [['', t('setUnknown')], ['Honolulu 168', 'Honolulu 168'], ['Midtones 48', 'Midtones 48']];
   openSheet(`<div class="sheet-head"><div class="row"><h3 class="grow">${isNew ? t('addMarker') : t('editMarker')}</h3><button class="btn ghost" data-close>${t('close')}</button></div></div>
     <form id="ed" autocomplete="off">
+      ${p.lab && !p.isBlender ? `<div style="margin:-4px 0 8px">${shadingGuide(p)}</div>` : ''}
       <label class="field"><span>${t('code')}</span><input name="code" value="${esc(p.code)}" ${isNew ? '' : 'readonly'} autocapitalize="characters"></label>
       <label class="field"><span>${t('name')}</span><input name="name" value="${esc(p.name || '')}"></label>
       <label class="field"><span>${t('group')}</span><input name="group" value="${esc(p.group || '')}"></label>
@@ -593,6 +615,12 @@ function download(name, text, type) {
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 let fileTarget = 'pens';
+$('#guideInput').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try { await loadGuideImage(file); render(); setTimeout(() => document.querySelector('.guidewrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }
+  catch { toast('⚠ ' + t('imgFailed'), 5000); }
+});
 $('#imgInput').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
@@ -624,6 +652,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]');
   if (!el || sheet.contains(el)) return;
   const a = el.dataset.act;
+  if (/^(chart|guide)/.test(a)) { await onToolsAction(toolCtx, a, el, e); return; }
   if (a === 'go') { S.view = el.dataset.view; render(); }
   if (a === 'pick') openPicker(el.dataset.which);
   if (a === 'swapEnds') { [S.start, S.end] = [S.end, S.start]; S.locks = {}; recompute(); render(); }
@@ -733,6 +762,7 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('input', e => {
+  if (onToolsInput(toolCtx, e)) return;
   if (e.target.id === 'mSearch') { S.m.q = e.target.value; renderMarkerList(); }
 });
 
