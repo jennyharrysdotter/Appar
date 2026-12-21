@@ -24,6 +24,7 @@ En personlig, mobilanpassad webbapp för att hitta färgövergångar med **mina 
 index.html            Appens skal
 css/style.css         Utseende
 js/app.js             Vyer och händelser
+js/sheets.js          Övningsblad (canvas, A4)
 js/image.js           Färger från bild (analys och matchning)
 js/favorites.js       Favoriter (lokal lagring, export/import)
 js/palette.js         Palettmotorn (harmonier, stämningar, skuggor)

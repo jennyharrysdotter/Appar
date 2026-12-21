@@ -1,7 +1,8 @@
 import { t, getLang, setLang } from './i18n.js';
 import * as R from './registry.js';
 import { computeBlend, alternativesFor } from './blend.js';
-import { generatePalette, shadowsFor, withLch } from './palette.js';
+import { generatePalette, shadowsFor, withLch, inDir, DIRECTIONS } from './palette.js';
+import { blendSheet, paletteSheet, shareOrDownload } from './sheets.js';
 import { deltaE } from './color.js';
 import * as F from './favorites.js';
 import { loadImage, analyzePixels, matchPens, nearestPens } from './image.js';
@@ -143,7 +144,8 @@ function viewBlend() {
     if (i < S.n - 1) html += `<li class="gap">ΔE ${fmt(r.steps[i])}</li>`;
   });
   html += `</ul><p class="small" style="margin:10px 2px 0">${t('tapToSwap')}</p>
-    <button class="btn favbtn" data-act="saveBlend">♡ ${t('favSave')}</button></div>`;
+    <div class="stack-btns"><button class="btn" data-act="saveBlend">♡ ${t('favSave')}</button>
+    <button class="btn" data-act="sheetBlend">🖨 ${t('sheetBtn')}</button></div></div>`;
   if (r.maxDist > FAR) html += `<div class="note"><span>⚠ ${t('farWarn')}</span></div>`;
   html += `<div class="note"><span><b>${t('digital')}</b>${t('digitalLong')}${anyExternal ? ' ' + t('externalWarn') : ''}${anyUncertain ? ' ≈ ' + t('uncertain') : ''}</span></div>`;
   return html;
@@ -323,7 +325,8 @@ function viewPalette() {
           <div class="shadows"><span class="small">${t('palShadows')}</span>${b.shadows.length ? b.shadows.map(x => `<span class="sh"><i style="background:${x.hex}"></i>${esc(x.code)}</span>`).join('') : `<span class="small">${t('palNoShadow')}</span>`}</div>
         </li>`; }).join('')}</ul>
       <p class="small" style="margin:10px 2px 0">${t('palLockHint')}</p>
-      <button class="btn favbtn" data-act="savePal">♡ ${t('favSave')}</button></div>
+      <div class="stack-btns"><button class="btn" data-act="savePal">♡ ${t('favSave')}</button>
+      <button class="btn" data-act="sheetPal">🖨 ${t('sheetBtn')}</button></div></div>
       <div class="note"><span><b>${t('digital')}</b>${t('digitalLong')}</span></div>`;
   }
   return html;
@@ -356,6 +359,20 @@ function viewFavorites() {
   html += `<div class="card"><div class="label">${t('favBackup')}</div><p class="muted" style="margin-top:0">${t('favBackupInfo')}</p>
     <div class="tools"><button class="btn" data-act="favExport" ${list.length ? '' : 'disabled'}>${t('favExport')}</button><button class="btn" data-act="favImport">${t('favImport')}</button></div></div>`;
   return html;
+}
+
+function openWorksheet(canvas, filename) {
+  const url = canvas.toDataURL('image/png');
+  openSheet(`<div class="sheet-head"><div class="row"><h3 class="grow">${t('sheetTitle')}</h3><button class="btn ghost" data-close>${t('close')}</button></div></div>
+    <img src="${url}" alt="" class="sheetprev">
+    <p class="small">${t('sheetHint')}</p>
+    <div class="stack-btns" style="margin-bottom:6px"><button class="btn primary" id="wsShare">${t('sheetShare')}</button>
+    <button class="btn" id="wsDl">${t('sheetDownload')}</button></div>`, body => {
+    body.querySelector('#wsShare').addEventListener('click', async () => { const r = await shareOrDownload(canvas, filename); if (r === 'downloaded') toast(t('sheetSaved')); });
+    body.querySelector('#wsDl').addEventListener('click', () => {
+      const a = Object.assign(document.createElement('a'), { href: url, download: filename }); document.body.appendChild(a); a.click(); a.remove(); toast(t('sheetSaved'));
+    });
+  });
 }
 
 function openNameSheet(title, initial, onSave) {
@@ -396,17 +413,37 @@ function viewMarkers() {
       <button class="btn" data-act="add">＋ ${t('addMarker')}</button><button class="btn" data-act="import">${t('import')}</button>
       <button class="btn" data-act="exportJson">${t('exportJson')}</button><button class="btn" data-act="exportCsv">${t('exportCsv')}</button></div></div>
     <div class="card">
-      <input class="search" id="mSearch" type="search" placeholder="${t('searchCode')}" value="${esc(S.m.q)}" autocomplete="off" autocapitalize="characters">
+      <div class="seg" style="margin-bottom:12px"><button data-act="mView" data-v="list" class="${S.mView !== 'shade' ? 'on' : ''}">${t('mViewList')}</button>
+        <button data-act="mView" data-v="shade" class="${S.mView === 'shade' ? 'on' : ''}">${t('mViewShade')}</button></div>
+      ${S.mView === 'shade' ? viewShadeOrder() : `<input class="search" id="mSearch" type="search" placeholder="${t('searchCode')}" value="${esc(S.m.q)}" autocomplete="off" autocapitalize="characters">
       <div class="chips">${[['all', 'all'], ['with', 'withValue'], ['missing', 'missingValue']].map(([k, l]) => `<button data-act="mHas" data-v="${k}" class="${S.m.has === k ? 'on' : ''}">${t(l)}</button>`).join('')}</div>
       <div class="chips"><button data-act="mGrp" data-v="" class="${!S.m.grp ? 'on' : ''}">${t('group')}: ${t('all')}</button>${v.groups.map(g => `<button data-act="mGrp" data-v="${esc(g)}" class="${S.m.grp === g ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>
       <div class="chips"><button data-act="mFam" data-v="" class="${!S.m.fam ? 'on' : ''}">${t('all')}</button>${fams.map(f => `<button data-act="mFam" data-v="${esc(f)}" class="${S.m.fam === f ? 'on' : ''}">${esc(f)} <span style="opacity:.6">${v.families[f]}</span></button>`).join('')}<button data-act="mFam" data-v="Blender" class="${S.m.fam === 'Blender' ? 'on' : ''}">0</button></div>
-      <ul class="plist" id="mList"></ul>
+      <ul class="plist" id="mList"></ul>`}
     </div>`;
 }
 
 const matches = (p, q) => !q || p.code.toLowerCase().includes(q) || (p.name || '').toLowerCase().includes(q) || (p.group || '').toLowerCase().includes(q);
 
+const SHADE_ORDER = ['red', 'pink', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'brown', 'grey'];
+const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+function viewShadeOrder() {
+  const pens = withLch(R.colorPens());
+  const groups = Object.fromEntries(SHADE_ORDER.map(k => [k, []]));
+  for (const p of pens) {
+    let k = ['grey', 'brown', 'red', 'pink', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple'].find(d => inDir(p, d));
+    if (!k) k = p.C < 0.04 ? 'grey' : ['orange', 'yellow', 'green', 'teal', 'blue', 'purple'].sort((a, b) => hueDist(p.h, DIRECTIONS[a].c) - hueDist(p.h, DIRECTIONS[b].c))[0];
+    groups[k].push(p);
+  }
+  return `<p class="small" style="margin:0 2px 12px">${t('shadeIntro')}</p>` + SHADE_ORDER.filter(k => groups[k].length).map(k => {
+    const list = groups[k].sort((a, b) => b.L - a.L);
+    return `<div class="shadegrp"><div class="label" style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><i class="dot d-${k}"></i>${t('dir_' + k)} <span style="font-weight:500">· ${list.length}</span></div>
+      <div class="shadestrip">${list.map(p => `<button class="shadetile" data-act="edit" data-code="${esc(p.code)}"><i style="background:${p.hex}"></i><span>${esc(p.code)}</span></button>`).join('')}</div></div>`;
+  }).join('');
+}
+
 function renderMarkerList() {
+  if (S.mView === 'shade') return;
   const q = S.m.q.trim().toLowerCase();
   const list = R.getPens().slice().sort((a, b) => (a.isBlender - b.isBlender) || byCode(a, b)).filter(p => matches(p, q)
     && (!S.m.fam || p.family === S.m.fam) && (!S.m.grp || p.group === S.m.grp)
@@ -630,6 +667,15 @@ document.addEventListener('click', async e => {
       F.addFav({ kind: 'palette', name, type: 'image', mood: 'all', bases: imageToBases(items) }); toast(t('favSaved'));
     });
   }
+  if (a === 'sheetBlend' && S.result) {
+    const pens = S.result.items.map(x => x.pen);
+    openWorksheet(blendSheet(pens, pens.map(p => p.code).join(' → ')), `ovningsblad-${pens[0].code}-${pens[pens.length - 1].code}.png`);
+  }
+  if (a === 'sheetPal' && P.result) {
+    const bases = P.result.map(b => ({ pen: R.getPen(b.code), shadows: b.shadows.map(c => R.getPen(c)).filter(p => p?.hex) })).filter(b => b.pen?.hex);
+    openWorksheet(paletteSheet(bases, bases.map(b => b.pen.code).join(' · ')), `ovningsblad-palett-${stamp()}.png`);
+  }
+  if (a === 'mView') { S.mView = el.dataset.v; render(); }
   if (a === 'tipOk') { try { localStorage.setItem(TIP_KEY, '1'); } catch {} render(); }
   if (a === 'pRoll') { rollPalette(); render(); }
   if (a === 'pOne') { replaceOne(Number(el.dataset.i)); render(); }
