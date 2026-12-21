@@ -261,3 +261,6 @@ dialog#sheet::backdrop { background: rgba(30, 25, 20, .35); }
 .gnum { width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .shadetile.me i { outline: 3px solid var(--ink); outline-offset: 2px; }
 .shadetile.me span { text-decoration: underline; }
+
+.fillwrap { border-radius: 12px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.fillwrap img { display: block; width: 100%; user-select: none; -webkit-user-select: none; }

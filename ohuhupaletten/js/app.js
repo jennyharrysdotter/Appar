@@ -3,7 +3,7 @@ import * as R from './registry.js';
 import { computeBlend, alternativesFor } from './blend.js';
 import { generatePalette, shadowsFor, withLch, inDir, DIRECTIONS } from './palette.js';
 import { blendSheet, paletteSheet, shareOrDownload } from './sheets.js';
-import { viewTools, onToolsAction, onToolsInput, loadGuideImage } from './tools.js';
+import { viewTools, onToolsAction, onToolsInput, loadGuideImage, onFillAction, onFillFile } from './tools.js';
 import { deltaE } from './color.js';
 import * as F from './favorites.js';
 import { loadImage, analyzePixels, matchPens, nearestPens } from './image.js';
@@ -473,6 +473,13 @@ const toolCtx = {
   openPicker: (...a) => openPicker(...a), render: () => render(), openWorksheet: (...a) => openWorksheet(...a),
   lastPalette: () => (P.result || []).map(b => b.code),
   lastBlend: () => (S.result ? S.result.items.map(x => x.pen.code) : []),
+  info: k => info(k),
+  currentPalette: () => (P.result || []).filter(b => R.getPen(b.code)?.hex),
+  newPalette: () => {
+    const pens = R.colorPens();
+    const r = generatePalette({ pens, type: P.type === 'image' ? 'random' : P.type, mood: P.mood, theme: P.theme || 'spring', count: P.count, dir: dirsFor() });
+    return r.bases.map(b => ({ code: b.pen.code, shadows: b.shadows.map(x => x.code) }));
+  },
 };
 
 function viewInfo() {
@@ -615,6 +622,10 @@ function download(name, text, type) {
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 let fileTarget = 'pens';
+$('#fillInput').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (file) await onFillFile(toolCtx, file);
+});
 $('#guideInput').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
@@ -653,6 +664,7 @@ document.addEventListener('click', async e => {
   if (!el || sheet.contains(el)) return;
   const a = el.dataset.act;
   if (/^(chart|guide)/.test(a)) { await onToolsAction(toolCtx, a, el, e); return; }
+  if (/^fill/.test(a)) { await onFillAction(toolCtx, a, el, e); return; }
   if (a === 'go') { S.view = el.dataset.view; render(); }
   if (a === 'pick') openPicker(el.dataset.which);
   if (a === 'swapEnds') { [S.start, S.end] = [S.end, S.start]; S.locks = {}; recompute(); render(); }
