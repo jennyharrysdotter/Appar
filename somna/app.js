@@ -9,7 +9,8 @@ function clean(x) { // släpper bara igenom kända fält, även från en importe
   const day = /^\d{4}-\d{2}-\d{2}$/, num = (v, max) => Number.isFinite(v) && v >= 0 && v <= max ? v : 0;
   for (const [k, n] of Object.entries(x.nights || {})) if (day.test(k) && n && !R.calc(n).err) o.nights[k] = {
     out: n.out, wake: n.wake, up: n.up, onset: num(n.onset, 960), waso: num(n.waso, 960), rest: num(n.rest, 5) || null,
-    body: ["lugn", "varv", "ben"].includes(n.body) ? n.body : null, ease: typeof n.ease === "boolean" ? n.ease : null, warm: n.warm === true,
+    body: [].concat(n.body || []).filter((x, i, a) => ["lugn", "varv", "kropp", "ben"].includes(x) && a.indexOf(x) === i), // var ett enda svar före 1.3
+     ease: typeof n.ease === "boolean" ? n.ease : null, warm: n.warm === true,
     med: ["ingen", "tablett", "melatonin"].includes(n.med) ? n.med : "ingen", amt: ["1/4", "1/2", "1"].includes(n.amt) ? n.amt : null };
   for (const [k, w] of Object.entries(x.watch || {})) if (day.test(k) && w && num(w.sleep, 1440)) o.watch[k] = { sleep: num(w.sleep, 1440), awake: num(w.awake, 1440) };
   if (x.thoughts && day.test(x.thoughts.key)) o.thoughts = { key: x.thoughts.key, text: String(x.thoughts.text || "").slice(0, 5000) };
@@ -50,7 +51,7 @@ function vToday() {
 // ---- Morgon ----
 function openMorning(key) {
   const last = Object.keys(db.nights).sort().pop(), p = last ? db.nights[last] : null;
-  form = { key, ...(db.nights[key] ? structuredClone(db.nights[key]) : { out: p ? p.out : db.set.bed, wake: db.set.rise, up: db.set.rise, onset: null, waso: null, rest: null, body: null, ease: null, warm: false, med: db.tonight && db.tonight.key === key && db.tonight.pill ? "tablett" : "ingen", amt: null }) };
+  form = { key, ...(db.nights[key] ? structuredClone(db.nights[key]) : { out: p ? p.out : db.set.bed, wake: db.set.rise, up: db.set.rise, onset: null, waso: null, rest: null, body: [], ease: null, warm: false, med: db.tonight && db.tonight.key === key && db.tonight.pill ? "tablett" : "ingen", amt: null }) };
   // Insomningen sparas som minuter men fylls i som klockslag. Ingen sömn alls: insomningen räcker till uppstigningen.
   const saved = !!db.nights[key]; form.none = saved && form.onset === R.span(form.out, form.up);
   form.asleep = saved && !form.none ? R.hhmm(R.mins(form.out) + form.onset) : "";
@@ -59,6 +60,10 @@ function openMorning(key) {
 }
 function chips(name, title, opts) {
   return `<fieldset><legend>${title}</legend><div class="chips">${opts.map(([v, l]) => `<button type="button" data-chip="${name}" data-v='${JSON.stringify(v)}' aria-pressed="${form[name] === v}">${l}</button>`).join("")}</div></fieldset>`;
+}
+const BODY = [["lugn", "Lugn"], ["varv", "Uppvarvad"], ["kropp", "Pirr i kroppen"], ["ben", "Pirr i benen"]];
+function bodyChips() {
+  return `<fieldset><legend>Hur var kroppen när du la dig?</legend><p class="soft small">Välj flera om det stämmer.</p><div class="chips">${BODY.map(([v, l]) => `<button type="button" data-body="${v}" aria-pressed="${form.body.includes(v)}">${l}</button>`).join("")}</div></fieldset>`;
 }
 function vMorning() {
   const f = form, day = k => nice(k).toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" });
@@ -71,8 +76,8 @@ function vMorning() {
   + chips("none", "Fick du någon sömn?", [[false, "Ja"], [true, "Nej, inget alls"]])
   + (f.none ? "" : chips("waso", "Vaken efter att du somnat, sammanlagt", [[0, "Inget"], [15, "15 min"], [30, "½ tim"], [60, "1 tim"], [90, "1½ tim"], [120, "2 tim"], [180, "3 tim"], [240, "4 tim"]]))
   + chips("rest", "Hur utvilad känner du dig?", [[1, "Inte alls"], [2, "Lite"], [3, "Sådär"], [4, "Ganska"], [5, "Utvilad"]])
-  + chips("body", "Hur var kroppen när du la dig?", [["lugn", "Lugn"], ["varv", "Uppvarvad"], ["ben", "Pirr i benen"]])
-  + (f.body === "ben" ? chips("ease", "Släppte det när du rörde på dig?", [[true, "Ja"], [false, "Nej"]]) : "")
+  + bodyChips()
+  + (f.body.includes("ben") ? chips("ease", "Släppte pirret i benen när du rörde på dig?", [[true, "Ja"], [false, "Nej"]]) : "")
   + chips("warm", "Vaknade du varm eller svettig?", [[false, "Nej"], [true, "Ja"]])
   + chips("med", "Tog du något för sömnen?", [["ingen", "Nej"], ["tablett", "Sömntablett"], ["melatonin", "Melatonin"]])
   + (f.med === "tablett" ? chips("amt", "Hur mycket?", [["1/4", "¼"], ["1/2", "½"], ["1", "Hel"]]) : "")
@@ -86,7 +91,7 @@ function saveNight() {
   const err = miss ? "Fyll i när du somnade, hur länge du var vaken och hur utvilad du är. Resten är frivilligt."
     : !f.none && !bad && R.mins(f.wake) !== null && f.onset > R.span(f.out, f.wake) ? "Du verkar ha somnat innan du släckte eller efter att du vaknade. Kontrollera klockslagen." : R.calc(f).err;
   if (err) { $("fe").innerHTML = `<p class="err">${esc(err)}</p>`; return; }
-  const { key, none, asleep, dirty, ...n } = f; if (n.body !== "ben") n.ease = null; if (n.med !== "tablett") n.amt = null;
+  const { key, none, asleep, dirty, ...n } = f; if (!n.body.includes("ben")) n.ease = null; if (n.med !== "tablett") n.amt = null;
   db.nights[key] = n; if (save()) { form = null; go("idag"); toast("Natten till " + nice(key).toLocaleDateString("sv-SE", { weekday: "long" }) + " är sparad."); }
 }
 
@@ -169,7 +174,7 @@ function vMore() {
   <section class="part"><h2>Rösten i nattläget</h2><p>Somna använder telefonens egen svenska röst.</p><button class="quiet" data-act="tryVoice">Provlyssna</button><button class="quiet" data-act="voice" aria-pressed="${db.voice}">${db.voice ? "Stäng av rösten" : "Slå på rösten"}</button></section>
   <section class="part"><h2>Säkerhetskopia</h2><p>Allt ligger bara i den här telefonen. Rensar du webbläsaren försvinner det.</p><button class="quiet" data-act="export">Spara en kopia</button><label class="quiet" for="imp">Läs in en kopia</label><input id="imp" type="file" accept="application/json,.json" hidden></section>
   <section class="part"><h2>När appen inte räcker</h2><p>Somna är självhjälp och ställer inga diagnoser. Ring 1177 för råd om du har svårt att hålla dig vaken på dagen, om någon hör andningsuppehåll eller om du mår sämre. Sluta inte tvärt med sömntabletter du tar regelbundet.</p><p>Har du tankar på att ta ditt liv, ring 112 eller Mind 90101.</p></section>
-  <section class="part"><button class="text" data-act="wipe">Radera allt i Somna</button><p class="soft small">Version 1.2</p></section>`;
+  <section class="part"><button class="text" data-act="wipe">Radera allt i Somna</button><p class="soft small">Version 1.3</p></section>`;
 }
 function exportDb() { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([JSON.stringify(db)], { type: "application/json" })); a.href = u; a.download = "somna-" + today() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
 
@@ -232,6 +237,11 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.go) return go(b.dataset.go);
   if (b.dataset.g) return guide(b.dataset.g);
+  if (b.dataset.body) { // Lugn utesluter de andra
+    const v = b.dataset.body, on = form.body.includes(v), y = scrollY;
+    form.body = on ? form.body.filter(x => x !== v) : v === "lugn" ? ["lugn"] : [...form.body.filter(x => x !== "lugn"), v];
+    form.dirty = true; render(); scrollTo(0, y); document.querySelector(`[data-body="${v}"]`).focus({ preventScroll: true }); return;
+  }
   if (b.dataset.chip) { const n = b.dataset.chip; form[n] = JSON.parse(b.dataset.v); form.dirty = true; const y = scrollY, v = b.dataset.v; render(); scrollTo(0, y); [...document.querySelectorAll(`[data-chip="${n}"]`)].find(x => x.dataset.v === v)?.focus({ preventScroll: true }); return; }
   if (A[b.dataset.act]) A[b.dataset.act](b);
 });

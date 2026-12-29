@@ -25,4 +25,4 @@ Vid ny version: höj `CACHE` i `sw.js` och versionen under Mer.
 5. Sovtiden ändras bara efter godkännande, tidigast en vecka efter förra ändringen och efter minst fem nätter på sju dagar. Under 80 % sömn i sängen: senare läggtid, högst 30 minuter åt gången, aldrig under 6,5 timme. Minst 90 %: 15 minuter mer. Gränserna är försiktiga val för appen, inte ett kliniskt protokoll.
 6. Inget förslag vid tre eller fler nätter med sömntablett. Dagsömnighet, vissa sjukdomar eller riskfylld körning stoppar kortare tid i sängen.
 7. Appen ger aldrig råd om dos eller nedtrappning.
-8. Pirr i benen som släpper vid rörelse minst tre nätter på två veckor ger en upplysning, ingen diagnos.
+8. `body` är en lista och kan ha flera svar, "lugn" utesluter de andra. Pirr i benen som släpper vid rörelse minst tre nätter på två veckor ger en upplysning, ingen diagnos.

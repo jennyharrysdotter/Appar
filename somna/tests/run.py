@@ -18,12 +18,14 @@ with sync_playwright() as pw:
     p.clock.install(time=dt.datetime(2026, 3, 10, 7, 30)); p.goto(URL); p.wait_for_selector("h1")
     snap(p, "1-idag")
     p.click("text=Fyll i natten"); p.click("text=Spara natten"); assert "Fyll i när" in p.inner_text("#fe")
-    for n, v in (("waso", "30"), ("rest", "3"), ("body", '"ben"'), ("ease", "true"), ("med", '"tablett"'), ("amt", '"1/4"')): p.click(f"[data-chip={n}][data-v='{v}']")
+    p.click("[data-body=lugn]"); p.click("[data-body=varv]"); p.click("[data-body=kropp]"); p.click("[data-body=ben]")
+    assert p.locator("[data-body][aria-pressed=true]").count() == 3 and p.get_attribute("[data-body=lugn]", "aria-pressed") == "false"
+    for n, v in (("waso", "30"), ("rest", "3"), ("ease", "true"), ("med", '"tablett"'), ("amt", '"1/4"')): p.click(f"[data-chip={n}][data-v='{v}']")
     p.fill("#t-asleep", "00:00"); p.fill("#t-wake", "06:30"); p.click("[data-chip=warm][data-v=true]"); assert p.input_value("#t-wake") == "06:30"
     snap(p, "2-morgon"); p.click("text=Spara natten"); assert "Natten är sparad" in p.inner_text("main")
-    n = p.evaluate("JSON.parse(localStorage.somna_db).nights['2026-03-10']"); assert n["onset"] == 60 and "asleep" not in n and n["amt"] == "1/4" and n["ease"] is True and n["warm"] is True
+    n = p.evaluate("JSON.parse(localStorage.somna_db).nights['2026-03-10']"); assert n["body"] == ["varv", "kropp", "ben"] and n["onset"] == 60 and "asleep" not in n and n["amt"] == "1/4" and n["ease"] is True and n["warm"] is True
     # tidigare natt, somnade 04.30, påbörjade svar följer med
-    p.click("text=Ändra eller fyll i"); assert p.input_value("#t-asleep") == "00:00"; p.select_option("#nk", "2026-03-08")
+    p.click("text=Ändra eller fyll i"); assert p.locator("[data-body][aria-pressed=true]").count() == 3; assert p.input_value("#t-asleep") == "00:00"; p.select_option("#nk", "2026-03-08")
     p.fill("#t-out", "23:30"); p.fill("#t-asleep", "04:30"); p.select_option("#nk", "2026-03-09"); assert p.input_value("#t-asleep") == "04:30"; snap(p, "9-tidigare")
     p.click("[data-chip=waso][data-v='0']"); p.click("[data-chip=rest][data-v='1']"); p.fill("#t-asleep", "23:00"); p.click("text=Spara natten"); assert "innan du släckte" in p.inner_text("#fe")
     p.fill("#t-asleep", "04:30"); p.click("text=Spara natten"); q = p.evaluate("JSON.parse(localStorage.somna_db).nights"); assert q["2026-03-09"]["onset"] == 300 and q["2026-03-09"]["out"] == "23:30" and "2026-03-08" not in q

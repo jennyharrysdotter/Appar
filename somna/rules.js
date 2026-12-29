@@ -51,7 +51,7 @@
     return { kind: "keep", eff: s.eff };
   }
   // Pirr i benen som släpper vid rörelse, minst tre nätter på två veckor.
-  const legs = (nights, today) => range(nights, today, 14).filter(x => x.n.body === "ben" && x.n.ease === true).length >= 3;
+  const legs = (nights, today) => range(nights, today, 14).filter(x => [].concat(x.n.body || []).includes("ben") && x.n.ease === true).length >= 3;
   const nightKey = d => d.getHours() >= 12 ? addDays(ymd(d), 1) : ymd(d);
   const TIPS = [
     ["Gå ut i dagsljus", "Gärna tidigt och minst en kvart. Ljuset hjälper kroppen att veta när dagen börjar, och därmed när kvällen gör det."],

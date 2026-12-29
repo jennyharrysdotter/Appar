@@ -15,6 +15,7 @@ t("vilar en vecka efter ändring", () => { a.equal(R.proposal(week(), { ...S, ch
 t("väntar vid sömntabletter", () => a.equal(R.proposal(week({ med: "tablett" }), S, "2026-03-10").kind, "pill"));
 t("samlad sömn ger mer tid", () => a.equal(R.proposal(week({ onset: 10, waso: 0, wake: "07:00" }), S, "2026-03-10").bed, "22:45"));
 t("benen flaggas bara när rörelse hjälper", () => { a.equal(R.legs(week({ body: "ben", ease: true }, 3), "2026-03-10"), true); a.equal(R.legs(week({ body: "ben", ease: false }), "2026-03-10"), false); a.equal(R.legs(week({ body: "varv" }), "2026-03-10"), false); });
+t("benen räknas även bland flera svar", () => { a.equal(R.legs(week({ body: ["varv", "ben"], ease: true }, 3), "2026-03-10"), true); a.equal(R.legs(week({ body: ["varv", "kropp"], ease: true }), "2026-03-10"), false); });
 t("kort natt ger råd om bilkörning", () => a.match(R.tip({ "2026-03-10": N({ onset: 180 }) }, "2026-03-10")[1], /bil/));
 t("kvällens natt hör till morgondagen", () => { a.equal(R.nightKey(new Date(2026, 2, 9, 23)), "2026-03-10"); a.equal(R.nightKey(new Date(2026, 2, 10, 3)), "2026-03-10"); });
 t("fem timmars insomning och ingen sömn alls", () => { a.equal(R.calc(N({ out: "23:30", onset: 300, waso: 0 })).sleep, 120); a.equal(R.calc(N({ out: "23:00", onset: 480, waso: 0, wake: "07:00" })).sleep, 0); });
