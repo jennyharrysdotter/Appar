@@ -1,0 +1,26 @@
+# Somna
+
+Sömndagbok, lugnt nattläge och veckoöversikt. En fristående webbapp utan byggsteg och utan AI-funktioner: alla råd kommer från fasta regler.
+
+## Filer
+- `rules.js` – alla regler, utan skärm och lagring
+- `app.js` – vyer, lagring, klocka, nattläge
+- `tests/` – `node --test somna/tests/rules.test.js` och `python3 somna/tests/run.py` (Playwright, påhittade data)
+
+Vid ny version: höj `CACHE` i `sw.js` och versionen under Mer.
+
+## Data
+- Allt ligger i telefonens webbläsare under `somna_db`. Inga hälsouppgifter får läggas i repot.
+- `somna_gh` är klockkopplingen. Med `src: "minform"` läses adress och nyckel från Min Forms `minform_gh`, som är originalet. Nyckeln kopieras inte och följer inte med i säkerhetskopian.
+- Klockdata kommer från samma Google Apps Script som Min Form använder (`google-health/Kod.gs` i Min-form, `days[datum].sleepMin` och `sl.awake`). Somna ändrar aldrig något i Min Form.
+- Återställning: Mer → Läs in en kopia.
+
+## Regler
+1. En natt sparas under datumet för morgonen. Den egna uppskattningen gäller, klockan är en jämförelse.
+2. Inga sömnbetyg per natt. Genomsnitt visas från tre nätter.
+3. Nattläget visar ingen klocka, ingen statistik och högst tre val.
+4. Är sömntablett markerad för kvällen uppmanas användaren att stanna i sängen i stället för att gå upp.
+5. Sovtiden ändras bara efter godkännande, tidigast en vecka efter förra ändringen och efter minst fem nätter på sju dagar. Under 80 % sömn i sängen: senare läggtid, högst 30 minuter åt gången, aldrig under 6,5 timme. Minst 90 %: 15 minuter mer. Gränserna är försiktiga val för appen, inte ett kliniskt protokoll.
+6. Inget förslag vid tre eller fler nätter med sömntablett. Dagsömnighet, vissa sjukdomar eller riskfylld körning stoppar kortare tid i sängen.
+7. Appen ger aldrig råd om dos eller nedtrappning.
+8. Pirr i benen som släpper vid rörelse minst tre nätter på två veckor ger en upplysning, ingen diagnos.

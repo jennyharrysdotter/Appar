@@ -1,0 +1,48 @@
+# Webbläsartest med påhittade data. Kör från repots rot: python3 somna/tests/run.py [bildmapp]
+import sys, json, threading, functools, http.server, datetime as dt
+from playwright.sync_api import sync_playwright
+shots = sys.argv[1] if len(sys.argv) > 1 else None
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=".")); threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{srv.server_port}/somna/"
+def snap(p, n):
+    if shots: p.screenshot(path=f"{shots}/{n}.png")
+with sync_playwright() as pw:
+    b = pw.chromium.launch(channel="chrome")
+    c = b.new_context(viewport={"width": 412, "height": 915}, locale="sv-SE", timezone_id="Europe/Stockholm"); p = c.new_page()
+    errs = []; p.on("pageerror", lambda e: errs.append(str(e))); p.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+    days = {f"2026-03-{d:02}": {"sleepMin": 400, "sl": {"awake": 40}} for d in range(4, 11)}; hits = []
+    def gh(r): hits.append(r.request.url); r.fulfill(json={"ok": True, "days": days, "errors": []}, headers={"access-control-allow-origin": "*"})
+    c.route("https://script.google.com/**", gh)
+    p.clock.install(time=dt.datetime(2026, 3, 10, 7, 30)); p.goto(URL); p.wait_for_selector("h1")
+    snap(p, "1-idag")
+    p.click("text=Fyll i natten"); p.click("text=Spara natten"); assert "Svara på" in p.inner_text("#fe")
+    for n, v in (("onset", "60"), ("waso", "30"), ("rest", "3"), ("body", '"ben"'), ("ease", "true"), ("med", '"tablett"'), ("amt", '"1/4"')): p.click(f"[data-chip={n}][data-v='{v}']")
+    p.fill("#t-wake", "06:30"); p.click("[data-chip=warm][data-v=true]"); assert p.input_value("#t-wake") == "06:30"
+    snap(p, "2-morgon"); p.click("text=Spara natten"); assert "Natten är sparad" in p.inner_text("main")
+    n = p.evaluate("JSON.parse(localStorage.somna_db).nights['2026-03-10']"); assert n["amt"] == "1/4" and n["ease"] is True and n["warm"] is True
+    p.evaluate("""()=>{const d=JSON.parse(localStorage.somna_db);[[4,'23:15',90,15],[5,'23:00',120,30],[6,'23:30',60,0],[7,'00:10',30,60],[8,'22:50',120,30],[9,'23:00',60,60]].forEach(([k,out,onset,waso])=>d.nights['2026-03-0'+k]={out,onset,waso,wake:'06:40',up:'07:00',rest:2,body:'ben',ease:true,med:'ingen',warm:false});localStorage.somna_db=JSON.stringify(d);localStorage.minform_gh=JSON.stringify({url:'https://script.google.com/macros/s/TEST/exec',key:'k1'})}""")
+    p.reload(); p.click("[data-go=mer]"); snap(p, "3-mer"); p.click("text=Använd kopplingen från Min Form"); p.wait_for_selector("text=7 nätter hämtade")
+    assert "key=k1" in hits[0] and "k1" not in p.evaluate("localStorage.somna_gh + localStorage.somna_db"), "nyckeln ska inte kopieras"
+    p.click("[data-go=vecka]"); t = p.inner_text("main"); assert "Klockans bild" in t and "Pirret i benen" in t; assert p.locator(".nights li").count() == 7
+    snap(p, "4-vecka"); p.click("text=Se förslaget"); p.click("text=Ja, något av det"); assert "Behåll då" in p.inner_text("#ask")
+    p.click("text=Se förslaget"); p.click("text=Nej, prova från"); assert p.evaluate("JSON.parse(localStorage.somna_db).set.bed") == "23:30"
+    assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    p.clock.set_system_time(dt.datetime(2026, 3, 10, 22, 0)); p.click("[data-go=idag]"); p.fill("#th", "<img src=x onerror=alert(1)>"); p.click("text=Lägg undan"); snap(p, "5-kvall")
+    p.click("[data-act=voice]") if p.locator("[data-act=voice]").count() else None
+    p.click("[data-go=natt]"); snap(p, "6-natt"); p.click("text=Rösten är på"); p.click("[data-act=pill]"); p.click("[data-g=vaken]"); assert "Stanna i sängen" in p.inner_text("#ln")
+    p.click("text=Avsluta"); p.click("[data-act=pill]"); p.click("[data-g=vaken]"); assert "inte ligga kvar" in p.inner_text("#ln"); snap(p, "7-guide")
+    for _ in range(40):
+        if p.locator("#ln").count() == 0: break
+        p.clock.run_for(10000); p.wait_for_timeout(20)
+    assert p.locator("text=Tillbaka").count(), "guiden ska ta slut"
+    p.click("text=Tillbaka"); p.click("text=Lämna nattläget")
+    p.clock.set_system_time(dt.datetime(2026, 3, 11, 7, 0)); p.click("[data-go=idag]"); assert "<img" in p.inner_text("main") and p.locator("main img").count() == 0
+    with p.expect_download() as d: p.click("[data-go=mer]"); p.click("text=Spara en kopia")
+    f = d.value.path(); assert "k1" not in open(f).read()
+    p.on("dialog", lambda x: x.accept()); p.click("text=Radera allt"); assert p.evaluate("localStorage.getItem('minform_gh')") and not p.evaluate("localStorage.getItem('somna_db')")
+    p.click("[data-go=mer]"); p.set_input_files("#imp", {"name": "k.json", "mimeType": "application/json", "buffer": open(f, "rb").read()}); p.wait_for_function("localStorage.somna_db && Object.keys(JSON.parse(localStorage.somna_db).nights).length===7")
+    p.evaluate("navigator.serviceWorker.ready.then(()=>1)"); c.set_offline(True); p.reload(); assert p.locator("h1").count(), "ska fungera utan nät"
+    errs = [e for e in errs if "ERR_INTERNET" not in e]; assert not errs, errs
+    b.close(); print("Alla webbläsartester godkända")
