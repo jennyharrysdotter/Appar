@@ -1,6 +1,6 @@
 // Nätet först så att uppdateringar syns direkt, sparad kopia när nätet saknas. Rör bara Somnas egna cachar.
-const CACHE = "somna-1.4";
-const CORE = ["./", "./index.html", "./style.css", "./rules.js", "./app.js", "./font.woff2", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const CACHE = "somna-1.5";
+const CORE = ["./", "./index.html", "./style.css", "./rules.js", "./guides.js", "./app.js", "./font.woff2", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("somna-") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

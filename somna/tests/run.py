@@ -50,6 +50,13 @@ with sync_playwright() as pw:
     p.clock.set_system_time(dt.datetime(2026, 3, 24, 22, 0)); p.click("[data-go=idag]"); p.click("text=Låt det vila"); assert p.locator(".steps li").count() == 1
     p.click("text=Ändra stegen"); p.fill("#e2", "Eget <b>steg</b>"); p.check("#c2"); p.check("#c1"); p.click("text=Spara stegen"); assert "Eget <b>steg</b>" in p.inner_text("main") and p.locator(".steps li").count() == 3
     p.clock.set_system_time(dt.datetime(2026, 3, 10, 22, 0)); p.click("[data-go=idag]")
+    p.click("[data-act=scan]"); p.click("[data-act=scanLen][data-v='5']"); snap(p, "11-scan"); p.click("text=Tyngd och underlag"); assert "möter underlaget" in p.inner_text("#ln")
+    for _ in range(80):
+        if p.locator("text=En gång till").count(): break
+        p.clock.run_for(10000); p.wait_for_timeout(20)
+    assert p.locator("text=En gång till").count(); p.click("text=Tillbaka"); p.click("text=Kroppen är uppvarvad"); assert p.get_attribute("[data-act=scanLen][data-v='5']", "aria-pressed") == "true"; p.click("text=Tillbaka"); p.click("text=Lämna nattläget")
+    p.click("[data-go=mer]"); p.click("[data-act=rate][data-v='0.65']"); assert p.evaluate("JSON.parse(localStorage.somna_db).rate") == .65
+    p.clock.set_system_time(dt.datetime(2026, 3, 10, 22, 0)); p.click("[data-go=idag]")
     p.click("[data-go=natt]"); snap(p, "6-natt"); p.click("text=Rösten är på"); p.click("[data-act=pill]"); p.click("[data-g=vaken]"); assert "Stanna i sängen" in p.inner_text("#ln")
     p.click("text=Avsluta"); p.click("[data-act=pill]"); p.click("[data-g=vaken]"); assert "inte ligga kvar" in p.inner_text("#ln"); snap(p, "7-guide")
     for _ in range(40):

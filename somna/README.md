@@ -5,6 +5,7 @@ Sömndagbok, lugnt nattläge och veckoöversikt. En fristående webbapp utan byg
 ## Filer
 - `rules.js` – alla regler, utan skärm och lagring
 - `app.js` – vyer, lagring, klocka, nattläge
+- `guides.js` – kroppsscanningarnas texter och längder
 - `tests/` – `node --test somna/tests/rules.test.js` och `python3 somna/tests/run.py` (Playwright, påhittade data)
 
 Vid ny version: höj `CACHE` i `sw.js` och versionen under Mer.
@@ -27,3 +28,4 @@ Vid ny version: höj `CACHE` i `sw.js` och versionen under Mer.
 7. Appen ger aldrig råd om dos eller nedtrappning.
 8. `body` är en lista och kan ha flera svar, "lugn" utesluter de andra. Pirr i benen som släpper vid rörelse minst tre nätter på två veckor ger en upplysning, ingen diagnos.
 9. Min kväll har högst tre steg och visas från klockan 19. Ett steg är på från början. Nästa erbjuds efter tre dagar, och efter två veckor frågar appen om steget är skönt att behålla. Inga bockar, sviter eller påminnelser. Markerad sömntablett tar bort förslaget om spikmattan på natten.
+10. Kroppsscanningen har tre varianter och tre längder. Kortare längd tar bort rader, pauserna räknas fram. Ingen musik.

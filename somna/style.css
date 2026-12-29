@@ -53,5 +53,6 @@ dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 #night .line{font-size:23px;line-height:1.45;min-height:9em;display:flex;align-items:center}
 #night .row{display:flex;gap:20px;flex-wrap:wrap}
 #night .row button,#night .pill{color:#94683F;padding:8px 0;margin-top:14px;text-align:left}
+#night .sub{font-size:16px;color:#94683F}#night .len button[aria-pressed=true]{color:#D09A6A;text-decoration:underline;text-underline-offset:6px}
 #night .pill[aria-pressed=true]{color:#C08A5C}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

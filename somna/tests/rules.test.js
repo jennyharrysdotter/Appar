@@ -24,3 +24,7 @@ t("Min kväll frågar en sak i taget", () => {
 t("kort natt ger råd om bilkörning", () => a.match(R.tip({ "2026-03-10": N({ onset: 180 }) }, "2026-03-10")[1], /bil/));
 t("kvällens natt hör till morgondagen", () => { a.equal(R.nightKey(new Date(2026, 2, 9, 23)), "2026-03-10"); a.equal(R.nightKey(new Date(2026, 2, 10, 3)), "2026-03-10"); });
 t("fem timmars insomning och ingen sömn alls", () => { a.equal(R.calc(N({ out: "23:30", onset: 300, waso: 0 })).sleep, 120); a.equal(R.calc(N({ out: "23:00", onset: 480, waso: 0, wake: "07:00" })).sleep, 0); });
+const G = require("../guides.js");
+t("kroppsscanningen håller ungefär vald längd", () => { for (const k in G.SCAN) for (const m of G.LENGTHS) for (const r of [.65, .8, .95]) {
+  const b = G.build(k, m, r), s = b.reduce((x, y) => x + y[1] + y[0].length / (14 * r), 0) / 60; a.ok(Math.abs(s - m) < .6, `${k} ${m} ${r}: ${s}`); a.ok(b.every(x => x[1] >= 5 && x[1] <= 100), `${k} ${m} ${JSON.stringify(b.map(x => x[1]))}`);
+  b.forEach((x, i) => { if (/Håll\.$/.test(x[0])) a.match(b[i + 1][0], /släpp/i); }); } });
