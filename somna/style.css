@@ -10,7 +10,7 @@ h2{font-size:20px;line-height:1.25;font-weight:600;margin:0 0 6px}
 p{margin:0 0 14px}
 .soft{color:var(--soft)}.small{font-size:15px}
 section.part{border-top:1px solid var(--line);padding:22px 0 10px;margin-top:22px}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 button{min-height:48px;border:0;border-radius:12px;background:none;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--awake);outline-offset:2px}
 .main{display:block;width:100%;background:var(--deep);color:var(--on);font-weight:600;padding:14px 18px;min-height:56px;margin:8px 0}
@@ -23,7 +23,7 @@ legend,label.q{display:block;font-weight:600;padding:0;margin-bottom:8px}
 .chips button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:var(--on);font-weight:600}
 .times{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;margin-bottom:24px}
 .times label{font-weight:600}
-input,textarea{width:100%;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:48px}
+input,textarea,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:48px}
 input[type=time]{width:142px}
 textarea{min-height:120px;resize:vertical}
 .err{color:var(--ink);border-left:4px solid var(--awake);padding-left:12px}

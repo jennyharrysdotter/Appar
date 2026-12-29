@@ -8,7 +8,7 @@ function clean(x) { // släpper bara igenom kända fält, även från en importe
   const o = structuredClone(START); if (!x || typeof x !== "object") return o;
   const day = /^\d{4}-\d{2}-\d{2}$/, num = (v, max) => Number.isFinite(v) && v >= 0 && v <= max ? v : 0;
   for (const [k, n] of Object.entries(x.nights || {})) if (day.test(k) && n && !R.calc(n).err) o.nights[k] = {
-    out: n.out, wake: n.wake, up: n.up, onset: num(n.onset, 600), waso: num(n.waso, 600), rest: num(n.rest, 5) || null,
+    out: n.out, wake: n.wake, up: n.up, onset: num(n.onset, 960), waso: num(n.waso, 960), rest: num(n.rest, 5) || null,
     body: ["lugn", "varv", "ben"].includes(n.body) ? n.body : null, ease: typeof n.ease === "boolean" ? n.ease : null, warm: n.warm === true,
     med: ["ingen", "tablett", "melatonin"].includes(n.med) ? n.med : "ingen", amt: ["1/4", "1/2", "1"].includes(n.amt) ? n.amt : null };
   for (const [k, w] of Object.entries(x.watch || {})) if (day.test(k) && w && num(w.sleep, 1440)) o.watch[k] = { sleep: num(w.sleep, 1440), awake: num(w.awake, 1440) };
@@ -42,7 +42,7 @@ function vToday() {
     : `<h1>${h < 11 ? "God morgon" : "Hej"}</h1>`;
   if (!eve) s += `<h2>${esc(tip[0])}</h2><p>${esc(tip[1])}</p>`;
   s += `<section class="part"><h2>${done ? "Natten är sparad" : "Hur var natten?"}</h2><p class="soft">${done ? "Du behöver inte tänka mer på den." : "Uppskatta på ett ungefär. Det tar under en minut."}</p>
-    <button class="${done || eve ? "quiet" : "main"}" data-act="morning">${done ? "Ändra svaren" : "Fyll i natten"}</button></section>`;
+    <button class="${done || eve ? "quiet" : "main"}" data-act="morning">${done ? "Ändra eller fyll i en tidigare natt" : "Fyll i natten"}</button></section>`;
   if (old) s += `<section class="part"><h2>Det du la undan</h2><p>${esc(th.text).replace(/\n/g, "<br>")}</p><button class="quiet" data-act="clearThoughts">Ta bort</button></section>`;
   return s;
 }
@@ -51,19 +51,25 @@ function vToday() {
 function openMorning(key) {
   const last = Object.keys(db.nights).sort().pop(), p = last ? db.nights[last] : null;
   form = { key, ...(db.nights[key] ? structuredClone(db.nights[key]) : { out: p ? p.out : db.set.bed, wake: db.set.rise, up: db.set.rise, onset: null, waso: null, rest: null, body: null, ease: null, warm: false, med: db.tonight && db.tonight.key === key && db.tonight.pill ? "tablett" : "ingen", amt: null }) };
+  // Insomningen sparas som minuter men fylls i som klockslag. Ingen sömn alls: insomningen räcker till uppstigningen.
+  const saved = !!db.nights[key]; form.none = saved && form.onset === R.span(form.out, form.up);
+  form.asleep = saved && !form.none ? R.hhmm(R.mins(form.out) + form.onset) : "";
+  if (form.none) form.waso = null;
   go("morgon");
 }
 function chips(name, title, opts) {
   return `<fieldset><legend>${title}</legend><div class="chips">${opts.map(([v, l]) => `<button type="button" data-chip="${name}" data-v='${JSON.stringify(v)}' aria-pressed="${form[name] === v}">${l}</button>`).join("")}</div></fieldset>`;
 }
 function vMorning() {
-  const f = form, dt = nice(f.key).toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" });
-  return `<h1>Natten till ${dt}</h1><p class="soft">Gissa. Ungefär räcker.</p>
+  const f = form, day = k => nice(k).toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" });
+  const keys = [...Array(14)].map((_, i) => R.addDays(today(), -i)); if (!keys.includes(f.key)) keys.push(f.key);
+  return `<h1>Hur var natten?</h1><p><label class="q" for="nk">Natten till</label><select id="nk">${keys.map(k => `<option value="${k}"${k === f.key ? " selected" : ""}>${day(k)}${db.nights[k] ? ", sparad" : ""}</option>`).join("")}</select></p><p class="soft">Gissa. Ungefär räcker.</p>
   <div class="times"><label for="t-out">Släckte för att sova</label><input type="time" id="t-out" data-t="out" value="${f.out}">
-  <label for="t-wake">Vaknade sista gången</label><input type="time" id="t-wake" data-t="wake" value="${f.wake}">
+  ${f.none ? "" : `<label for="t-asleep">Somnade ungefär</label><input type="time" id="t-asleep" data-t="asleep" value="${f.asleep}">
+  <label for="t-wake">Vaknade för gott</label><input type="time" id="t-wake" data-t="wake" value="${f.wake}">`}
   <label for="t-up">Gick upp</label><input type="time" id="t-up" data-t="up" value="${f.up}"></div>`
-  + chips("onset", "Hur länge låg du innan du somnade?", [[10, "Kort"], [30, "½ tim"], [60, "1 tim"], [90, "1½ tim"], [120, "2 tim"], [180, "3 tim"], [240, "4 tim"]])
-  + chips("waso", "Vaken under natten, sammanlagt", [[0, "Inget"], [15, "15 min"], [30, "½ tim"], [60, "1 tim"], [90, "1½ tim"], [120, "2 tim"], [180, "3 tim"]])
+  + chips("none", "Fick du någon sömn?", [[false, "Ja"], [true, "Nej, inget alls"]])
+  + (f.none ? "" : chips("waso", "Vaken efter att du somnat, sammanlagt", [[0, "Inget"], [15, "15 min"], [30, "½ tim"], [60, "1 tim"], [90, "1½ tim"], [120, "2 tim"], [180, "3 tim"], [240, "4 tim"]]))
   + chips("rest", "Hur utvilad känner du dig?", [[1, "Inte alls"], [2, "Lite"], [3, "Sådär"], [4, "Ganska"], [5, "Utvilad"]])
   + chips("body", "Hur var kroppen när du la dig?", [["lugn", "Lugn"], ["varv", "Uppvarvad"], ["ben", "Pirr i benen"]])
   + (f.body === "ben" ? chips("ease", "Släppte det när du rörde på dig?", [[true, "Ja"], [false, "Nej"]]) : "")
@@ -73,11 +79,15 @@ function vMorning() {
   + `<div id="fe" role="alert"></div><button class="main" data-act="saveNight">Spara natten</button><button class="quiet" data-act="back">Avbryt</button>`;
 }
 function saveNight() {
-  const f = form, miss = f.onset === null || f.waso === null || f.rest === null;
-  const err = miss ? "Svara på insomning, vakentid och hur utvilad du är. Resten är frivilligt." : R.calc(f).err;
+  const f = { ...form }, bad = [f.out, f.up].some(t => R.mins(t) === null);
+  if (f.none && !bad) { f.wake = f.up; f.onset = R.span(f.out, f.up); f.waso = 0; }
+  const miss = f.rest === null || (!f.none && (R.mins(f.asleep) === null || f.waso === null));
+  if (!f.none && !miss && !bad) f.onset = R.span(f.out, f.asleep);
+  const err = miss ? "Fyll i när du somnade, hur länge du var vaken och hur utvilad du är. Resten är frivilligt."
+    : !f.none && !bad && R.mins(f.wake) !== null && f.onset > R.span(f.out, f.wake) ? "Du verkar ha somnat innan du släckte eller efter att du vaknade. Kontrollera klockslagen." : R.calc(f).err;
   if (err) { $("fe").innerHTML = `<p class="err">${esc(err)}</p>`; return; }
-  const { key, ...n } = f; if (n.body !== "ben") n.ease = null; if (n.med !== "tablett") n.amt = null;
-  db.nights[key] = n; if (save()) { form = null; go("idag"); toast("Sparat."); }
+  const { key, none, asleep, dirty, ...n } = f; if (n.body !== "ben") n.ease = null; if (n.med !== "tablett") n.amt = null;
+  db.nights[key] = n; if (save()) { form = null; go("idag"); toast("Natten till " + nice(key).toLocaleDateString("sv-SE", { weekday: "long" }) + " är sparad."); }
 }
 
 // ---- Vecka ----
@@ -159,7 +169,7 @@ function vMore() {
   <section class="part"><h2>Rösten i nattläget</h2><p>Somna använder telefonens egen svenska röst.</p><button class="quiet" data-act="tryVoice">Provlyssna</button><button class="quiet" data-act="voice" aria-pressed="${db.voice}">${db.voice ? "Stäng av rösten" : "Slå på rösten"}</button></section>
   <section class="part"><h2>Säkerhetskopia</h2><p>Allt ligger bara i den här telefonen. Rensar du webbläsaren försvinner det.</p><button class="quiet" data-act="export">Spara en kopia</button><label class="quiet" for="imp">Läs in en kopia</label><input id="imp" type="file" accept="application/json,.json" hidden></section>
   <section class="part"><h2>När appen inte räcker</h2><p>Somna är självhjälp och ställer inga diagnoser. Ring 1177 för råd om du har svårt att hålla dig vaken på dagen, om någon hör andningsuppehåll eller om du mår sämre. Sluta inte tvärt med sömntabletter du tar regelbundet.</p><p>Har du tankar på att ta ditt liv, ring 112 eller Mind 90101.</p></section>
-  <section class="part"><button class="text" data-act="wipe">Radera allt i Somna</button><p class="soft small">Version 1.1</p></section>`;
+  <section class="part"><button class="text" data-act="wipe">Radera allt i Somna</button><p class="soft small">Version 1.2</p></section>`;
 }
 function exportDb() { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([JSON.stringify(db)], { type: "application/json" })); a.href = u; a.download = "somna-" + today() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
 
@@ -222,11 +232,14 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.go) return go(b.dataset.go);
   if (b.dataset.g) return guide(b.dataset.g);
-  if (b.dataset.chip) { const n = b.dataset.chip; form[n] = JSON.parse(b.dataset.v); const y = scrollY, v = b.dataset.v; render(); scrollTo(0, y); [...document.querySelectorAll(`[data-chip="${n}"]`)].find(x => x.dataset.v === v)?.focus({ preventScroll: true }); return; }
+  if (b.dataset.chip) { const n = b.dataset.chip; form[n] = JSON.parse(b.dataset.v); form.dirty = true; const y = scrollY, v = b.dataset.v; render(); scrollTo(0, y); [...document.querySelectorAll(`[data-chip="${n}"]`)].find(x => x.dataset.v === v)?.focus({ preventScroll: true }); return; }
   if (A[b.dataset.act]) A[b.dataset.act](b);
 });
-document.addEventListener("input", e => { if (form && e.target.dataset.t) form[e.target.dataset.t] = e.target.value; });
+document.addEventListener("input", e => { if (form && e.target.dataset.t) { form[e.target.dataset.t] = e.target.value; form.dirty = true; } });
 document.addEventListener("change", async e => {
+  if (e.target.id === "nk" && form) { // påbörjade svar följer med till en natt som inte redan är sparad
+    const k = e.target.value; if (form.dirty && !db.nights[k] && !db.nights[form.key]) { form.key = k; render(); } else openMorning(k); return;
+  }
   if (e.target.id !== "imp" || !e.target.files[0]) return;
   try { const j = JSON.parse(await e.target.files[0].text()); if (!j || !j.nights) throw 0; const n = clean(j), c = Object.keys(n.nights).length; if (confirm(`Kopian har ${c} nätter. Den ersätter det som finns i Somna nu.`)) { db = n; save(); render(); toast("Kopian är inläst."); } } catch (x) { toast("Filen gick inte att läsa."); }
   e.target.value = "";

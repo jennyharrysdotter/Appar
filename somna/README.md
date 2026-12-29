@@ -18,6 +18,7 @@ Vid ny version: höj `CACHE` i `sw.js` och versionen under Mer.
 
 ## Regler
 1. En natt sparas under datumet för morgonen. Den egna uppskattningen gäller, klockan är en jämförelse.
+   Insomningen fylls i som klockslag och sparas som `onset`, minuter från släckt lampa. Ingen sömn alls sparas som `onset` = hela tiden i sängen. De senaste 14 nätterna kan fyllas i i efterhand.
 2. Inga sömnbetyg per natt. Genomsnitt visas från tre nätter.
 3. Nattläget visar ingen klocka, ingen statistik och högst tre val.
 4. Är sömntablett markerad för kvällen uppmanas användaren att stanna i sängen i stället för att gå upp.
