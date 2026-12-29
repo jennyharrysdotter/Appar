@@ -44,6 +44,12 @@ with sync_playwright() as pw:
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
     p.clock.set_system_time(dt.datetime(2026, 3, 10, 22, 0)); p.click("[data-go=idag]"); p.fill("#th", "<img src=x onerror=alert(1)>"); p.click("text=Lägg undan"); snap(p, "5-kvall")
     p.click("[data-act=voice]") if p.locator("[data-act=voice]").count() else None
+    assert p.locator(".steps li").count() == 1 and "Vill du lägga till" not in p.inner_text("main"); p.evaluate("scrollTo(0,0)"); p.wait_for_timeout(50); snap(p, "10-kvall")
+    p.click("text=Starta spikmattan"); assert "till rätta" in p.inner_text("#ln"); p.click("text=Avsluta"); p.click("text=Lämna nattläget")
+    p.clock.set_system_time(dt.datetime(2026, 3, 13, 22, 0)); p.click("[data-go=idag]"); p.click("text=Lägg till"); assert p.locator(".steps li").count() == 2
+    p.clock.set_system_time(dt.datetime(2026, 3, 24, 22, 0)); p.click("[data-go=idag]"); p.click("text=Låt det vila"); assert p.locator(".steps li").count() == 1
+    p.click("text=Ändra stegen"); p.fill("#e2", "Eget <b>steg</b>"); p.check("#c2"); p.check("#c1"); p.click("text=Spara stegen"); assert "Eget <b>steg</b>" in p.inner_text("main") and p.locator(".steps li").count() == 3
+    p.clock.set_system_time(dt.datetime(2026, 3, 10, 22, 0)); p.click("[data-go=idag]")
     p.click("[data-go=natt]"); snap(p, "6-natt"); p.click("text=Rösten är på"); p.click("[data-act=pill]"); p.click("[data-g=vaken]"); assert "Stanna i sängen" in p.inner_text("#ln")
     p.click("text=Avsluta"); p.click("[data-act=pill]"); p.click("[data-g=vaken]"); assert "inte ligga kvar" in p.inner_text("#ln"); snap(p, "7-guide")
     for _ in range(40):

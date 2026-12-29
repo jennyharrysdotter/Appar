@@ -52,6 +52,14 @@
   }
   // Pirr i benen som släpper vid rörelse, minst tre nätter på två veckor.
   const legs = (nights, today) => range(nights, today, 14).filter(x => [].concat(x.n.body || []).includes("ben") && x.n.ease === true).length >= 3;
+  // Min kväll: frågar högst en sak åt gången. Behålla efter två veckor går före att lägga till nästa.
+  function eveAsk(eve, today) {
+    if (eve.snooze && eve.snooze > today) return null;
+    const on = eve.steps.filter(s => s.on && s.t), i = eve.steps.findIndex(s => s.on && s.t && !s.kept && s.since && s.since <= addDays(today, -14));
+    if (i >= 0) return { kind: "keep", i };
+    const n = eve.steps.findIndex(s => !s.on && !s.rested && s.t);
+    return n >= 0 && on.length && on.every(s => s.since && s.since <= addDays(today, -3)) ? { kind: "next", i: n } : null;
+  }
   const nightKey = d => d.getHours() >= 12 ? addDays(ymd(d), 1) : ymd(d);
   const TIPS = [
     ["Gå ut i dagsljus", "Gärna tidigt och minst en kvart. Ljuset hjälper kroppen att veta när dagen börjar, och därmed när kvällen gör det."],
@@ -68,6 +76,6 @@
     if (c && !c.err && c.sleep < 300) return ["Ta det lugnt i dag", "Natten blev kort. Du behöver inte ta igen den. Gå och lägg dig när du är sömnig i kväll och gå upp vid din vanliga tid. Kör inte bil om du är sömnig."];
     return TIPS[Math.floor(Date.UTC(...today.split("-").map((x, i) => i === 1 ? x - 1 : +x)) / 864e5) % TIPS.length];
   }
-  const api = { mins, hhmm, span, ymd, addDays, dur, calc, range, summary, proposal, legs, nightKey, tip, MIN_WINDOW };
+  const api = { mins, hhmm, span, ymd, addDays, dur, calc, range, summary, proposal, legs, eveAsk, nightKey, tip, MIN_WINDOW };
   if (typeof module !== "undefined") module.exports = api; else root.Rules = api;
 })(this);

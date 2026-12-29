@@ -16,6 +16,11 @@ t("väntar vid sömntabletter", () => a.equal(R.proposal(week({ med: "tablett" }
 t("samlad sömn ger mer tid", () => a.equal(R.proposal(week({ onset: 10, waso: 0, wake: "07:00" }), S, "2026-03-10").bed, "22:45"));
 t("benen flaggas bara när rörelse hjälper", () => { a.equal(R.legs(week({ body: "ben", ease: true }, 3), "2026-03-10"), true); a.equal(R.legs(week({ body: "ben", ease: false }), "2026-03-10"), false); a.equal(R.legs(week({ body: "varv" }), "2026-03-10"), false); });
 t("benen räknas även bland flera svar", () => { a.equal(R.legs(week({ body: ["varv", "ben"], ease: true }, 3), "2026-03-10"), true); a.equal(R.legs(week({ body: ["varv", "kropp"], ease: true }), "2026-03-10"), false); });
+t("Min kväll frågar en sak i taget", () => {
+  const e = (since, o = {}) => ({ steps: [{ t: "a", on: false }, { t: "b", on: true, since, ...o }, { t: "", on: false }], snooze: null }), T = "2026-03-20";
+  a.equal(R.eveAsk(e("2026-03-19"), T), null); a.deepEqual(R.eveAsk(e("2026-03-17"), T), { kind: "next", i: 0 }); a.deepEqual(R.eveAsk(e("2026-03-06"), T), { kind: "keep", i: 1 });
+  a.equal(R.eveAsk(e("2026-03-06", { kept: true }), T).kind, "next"); a.equal(R.eveAsk({ ...e("2026-03-06"), snooze: "2026-03-22" }, T), null);
+});
 t("kort natt ger råd om bilkörning", () => a.match(R.tip({ "2026-03-10": N({ onset: 180 }) }, "2026-03-10")[1], /bil/));
 t("kvällens natt hör till morgondagen", () => { a.equal(R.nightKey(new Date(2026, 2, 9, 23)), "2026-03-10"); a.equal(R.nightKey(new Date(2026, 2, 10, 3)), "2026-03-10"); });
 t("fem timmars insomning och ingen sömn alls", () => { a.equal(R.calc(N({ out: "23:30", onset: 300, waso: 0 })).sleep, 120); a.equal(R.calc(N({ out: "23:00", onset: 480, waso: 0, wake: "07:00" })).sleep, 0); });

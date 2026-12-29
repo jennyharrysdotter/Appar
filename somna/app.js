@@ -1,11 +1,16 @@
 "use strict";
 const R = Rules, $ = id => document.getElementById(id), DB = "somna_db", GH = "somna_gh";
 const START = { v: 1, nights: {}, watch: {}, thoughts: null, tonight: null, voice: true, set: { bed: "23:00", rise: "07:00", changed: null } };
+const EVE = [
+  { t: "Telefonen använder jag i soffan, inte i sängen.", on: false, g: null },
+  { t: "När jag lägger ifrån mig telefonen lägger jag mig på spikmattan i svagt ljus.", on: true, g: "matta" },
+  { t: "Jag går till sängen när jag är sömnig och släcker direkt. Är jag klarvaken efter en stund går jag upp igen.", on: false, g: null }
+].map(s => ({ ...s, since: null, kept: false, rested: false }));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast("Kunde inte spara. Telefonens lagring kan vara full."); return false; } }
 function clean(x) { // släpper bara igenom kända fält, även från en importerad säkerhetskopia
-  const o = structuredClone(START); if (!x || typeof x !== "object") return o;
+  const o = structuredClone(START); o.eve = { steps: structuredClone(EVE), snooze: null }; if (!x || typeof x !== "object") return o;
   const day = /^\d{4}-\d{2}-\d{2}$/, num = (v, max) => Number.isFinite(v) && v >= 0 && v <= max ? v : 0;
   for (const [k, n] of Object.entries(x.nights || {})) if (day.test(k) && n && !R.calc(n).err) o.nights[k] = {
     out: n.out, wake: n.wake, up: n.up, onset: num(n.onset, 960), waso: num(n.waso, 960), rest: num(n.rest, 5) || null,
@@ -15,6 +20,10 @@ function clean(x) { // släpper bara igenom kända fält, även från en importe
   for (const [k, w] of Object.entries(x.watch || {})) if (day.test(k) && w && num(w.sleep, 1440)) o.watch[k] = { sleep: num(w.sleep, 1440), awake: num(w.awake, 1440) };
   if (x.thoughts && day.test(x.thoughts.key)) o.thoughts = { key: x.thoughts.key, text: String(x.thoughts.text || "").slice(0, 5000) };
   if (x.tonight && day.test(x.tonight.key)) o.tonight = { key: x.tonight.key, pill: x.tonight.pill === true };
+  if (x.eve && Array.isArray(x.eve.steps)) {
+    o.eve.steps = o.eve.steps.map((d, i) => { const s = x.eve.steps[i]; return !s ? d : { t: String(s.t || "").slice(0, 300), on: s.on === true, g: d.g, since: day.test(s.since) ? s.since : null, kept: s.kept === true, rested: s.rested === true }; });
+    if (day.test(x.eve.snooze)) o.eve.snooze = x.eve.snooze;
+  }
   o.voice = x.voice !== false;
   const s = x.set || {}; if (R.mins(s.bed) !== null) o.set.bed = s.bed; if (R.mins(s.rise) !== null) o.set.rise = s.rise;
   if (day.test(s.changed)) o.set.changed = s.changed; return o;
@@ -27,7 +36,7 @@ const nice = k => { const a = k.split("-").map(Number); return new Date(a[0], a[
 function go(p) { page = p; if (p === "natt") return nightOpen(); render(); $("view").focus({ preventScroll: true }); scrollTo(0, 0); }
 function render() {
   document.querySelectorAll("#tabs button").forEach(b => b.dataset.go === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  $("view").innerHTML = ({ idag: vToday, morgon: vMorning, vecka: vWeek, mer: vMore }[page])();
+  $("view").innerHTML = ({ idag: vToday, morgon: vMorning, kvall: vEve, vecka: vWeek, mer: vMore }[page])();
   if (page === "vecka") drawNights();
 }
 
@@ -37,15 +46,29 @@ function vToday() {
   const th = db.thoughts, old = th && th.key <= t && !eve;
   let s = eve
     ? `<h1>Kvällen behöver inte leda till något</h1><p>Du kan inte tvinga fram sömn, och du behöver inte heller. Varva ner för att det är skönt. Lägg dig när du är sömnig, tidigast ${esc(db.set.bed)}.</p>
-       <section class="part"><h2>Lägg ifrån dig tankarna</h2><label class="soft small" for="th">Skriv det som snurrar. Det ligger kvar till i morgon.</label>
-       <textarea id="th">${esc(th && th.key === R.nightKey(new Date()) ? th.text : "")}</textarea><button class="main" data-act="thoughts">Lägg undan till i morgon</button></section>
-       <section class="part"><h2>Sista timmen</h2><p>Sänk ljuset, låt rummet vara svalt och gör något lugnt som du tycker om. Är benen eller kroppen rastlösa, gå en stund i lägenheten eller stretcha lätt.</p></section>`
+       ${eveHtml()}<section class="part"><h2>Lägg ifrån dig tankarna</h2><label class="soft small" for="th">Skriv det som snurrar. Det ligger kvar till i morgon.</label>
+       <textarea id="th">${esc(th && th.key === R.nightKey(new Date()) ? th.text : "")}</textarea><button class="main" data-act="thoughts">Lägg undan till i morgon</button></section>`
     : `<h1>${h < 11 ? "God morgon" : "Hej"}</h1>`;
   if (!eve) s += `<h2>${esc(tip[0])}</h2><p>${esc(tip[1])}</p>`;
   s += `<section class="part"><h2>${done ? "Natten är sparad" : "Hur var natten?"}</h2><p class="soft">${done ? "Du behöver inte tänka mer på den." : "Uppskatta på ett ungefär. Det tar under en minut."}</p>
     <button class="${done || eve ? "quiet" : "main"}" data-act="morning">${done ? "Ändra eller fyll i en tidigare natt" : "Fyll i natten"}</button></section>`;
   if (old) s += `<section class="part"><h2>Det du la undan</h2><p>${esc(th.text).replace(/\n/g, "<br>")}</p><button class="quiet" data-act="clearThoughts">Ta bort</button></section>`;
   return s;
+}
+
+// ---- Min kväll ---- Inga bockar, sviter eller påminnelser.
+function eveHtml() {
+  const e = db.eve, on = e.steps.filter(s => s.on && s.t); let ch = false;
+  on.forEach(s => { if (!s.since) { s.since = today(); ch = true; } }); if (ch) save();
+  const q = R.eveAsk(e, today()), s = q && e.steps[q.i];
+  return `<section class="part"><h2>Min kväll</h2>${on.length ? `<ul class="steps">${on.map(x => `<li>${esc(x.t)}</li>`).join("")}</ul>` : `<p>Inga steg just nu.</p>`}
+    ${on.some(x => x.g === "matta") ? `<button class="main" data-act="mat">Starta spikmattan, cirka 15 minuter</button>` : ""}
+    ${!q ? "" : q.kind === "keep" ? `<p><b>Känns det skönt att behålla?</b><br>${esc(s.t)}</p><button class="quiet" data-act="eveKeep" data-i="${q.i}">Ja, behåll</button><button class="quiet" data-act="eveRest" data-i="${q.i}">Låt det vila</button>`
+      : `<p><b>Vill du lägga till ett steg?</b><br>${esc(s.t)}</p><button class="quiet" data-act="eveAdd" data-i="${q.i}">Lägg till</button><button class="quiet" data-act="eveWait">Inte än</button>`}
+    <button class="text" data-act="eveEdit">Ändra stegen</button></section>`;
+}
+function vEve() {
+  return `<h1>Min kväll</h1><p>Högst tre steg, gärna kopplade till något du redan gör. Ett räcker långt.</p>${db.eve.steps.map((s, i) => `<section class="part"><label class="q" for="e${i}">Steg ${i + 1}</label><textarea id="e${i}" maxlength="300">${esc(s.t)}</textarea><label class="check"><input type="checkbox" id="c${i}"${s.on ? " checked" : ""}> Visa på kvällen</label></section>`).join("")}<button class="main" data-act="eveSave">Spara stegen</button><button class="quiet" data-act="back">Avbryt</button>`;
 }
 
 // ---- Morgon ----
@@ -170,11 +193,12 @@ function watchHtml() {
 // ---- Mer ----
 function vMore() {
   return `<h1>Mer</h1><section class="part"><h2>Dina tider</h2><div class="times"><label for="s-bed">Tidigast i säng</label><input type="time" id="s-bed" value="${db.set.bed}"><label for="s-rise">Upp, alla dagar</label><input type="time" id="s-rise" value="${db.set.rise}"></div><p class="soft small">Samma uppstigningstid även på helgen ger kroppen en tydlig rytm.</p><button class="quiet" data-act="saveTimes">Spara tiderna</button></section>
+  <section class="part"><h2>Min kväll</h2><p>Stegen visas under Idag från klockan 19.</p><button class="quiet" data-act="eveEdit">Ändra stegen</button><button class="quiet" data-act="mat">Prova spikmattans guide</button></section>
   <section class="part"><h2>Klockan</h2>${watchHtml()}</section>
   <section class="part"><h2>Rösten i nattläget</h2><p>Somna använder telefonens egen svenska röst.</p><button class="quiet" data-act="tryVoice">Provlyssna</button><button class="quiet" data-act="voice" aria-pressed="${db.voice}">${db.voice ? "Stäng av rösten" : "Slå på rösten"}</button></section>
   <section class="part"><h2>Säkerhetskopia</h2><p>Allt ligger bara i den här telefonen. Rensar du webbläsaren försvinner det.</p><button class="quiet" data-act="export">Spara en kopia</button><label class="quiet" for="imp">Läs in en kopia</label><input id="imp" type="file" accept="application/json,.json" hidden></section>
   <section class="part"><h2>När appen inte räcker</h2><p>Somna är självhjälp och ställer inga diagnoser. Ring 1177 för råd om du har svårt att hålla dig vaken på dagen, om någon hör andningsuppehåll eller om du mår sämre. Sluta inte tvärt med sömntabletter du tar regelbundet.</p><p>Har du tankar på att ta ditt liv, ring 112 eller Mind 90101.</p></section>
-  <section class="part"><button class="text" data-act="wipe">Radera allt i Somna</button><p class="soft small">Version 1.3</p></section>`;
+  <section class="part"><button class="text" data-act="wipe">Radera allt i Somna</button><p class="soft small">Version 1.4</p></section>`;
 }
 function exportDb() { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([JSON.stringify(db)], { type: "application/json" })); a.href = u; a.download = "somna-" + today() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
 
@@ -183,6 +207,8 @@ const G = {
   tankar: ["Tankarna snurrar", [["Du behöver inte somna nu.", 5], ["Du behöver bara ligga här en stund.", 7], ["Känn hur madrassen bär dig.", 9], ["När en tanke kommer, säg tyst för dig själv: där är en tanke.", 12], ["Du behöver inte svara på den.", 10], ["Den får vara kvar, som ett ljud i ett annat rum.", 14], ["Känn nästa utandning. Låt den ta den tid den tar.", 14], ["Kommer det en ny tanke, är inget fel. Där är en tanke.", 18], ["Är det något viktigt, så är det viktigt i morgon också.", 14], ["Tillbaka till madrassen. Till tyngden.", 20], ["Tankarna får prata. Du behöver inte lyssna klart.", 20], ["Det finns inget du ska klara av här.", 12]]],
   kropp: ["Kroppen är uppvarvad", [["Kroppen är på vakt. Det är obehagligt, men inte farligt i sig.", 6], ["Du behöver inte få bort känslan.", 8], ["Är du varm, vik undan täcket.", 8], ["Vill benen röra sig, låt dem. Sträck ut, och släpp.", 12], ["Andas in som vanligt.", 4], ["Och ut, lite långsammare.", 9], ["In.", 4], ["Och långsamt ut.", 9], ["Låt käken hänga lite.", 10], ["Låt axlarna bli tunga.", 12], ["Händerna behöver inte hålla i något.", 12], ["Magen får vara mjuk.", 14], ["Pirrar det någonstans, låt det pirra. Det får plats.", 18], ["In som vanligt. Och långsamt ut.", 14], ["Vila räcker. Du behöver inte göra något mer.", 14]]],
   vaken: ["Jag är klarvaken", [["Då behöver du inte ligga kvar.", 5], ["Sätt dig upp först. Res dig när du känner dig stadig.", 9], ["Gå till ett annat rum. Tänd bara en svag lampa.", 9], ["Gör något lugnt som inte spelar någon roll. Några sidor i en bok. En filt i soffan.", 11], ["Låt klockan vara.", 6], ["När ögonlocken blir tunga går du tillbaka till sängen.", 8], ["Är du vaken igen, gör du bara likadant.", 6]]],
+  // Långa tystnader, sammanlagt ungefär 15 minuter.
+  matta: ["Spikmattan", [["Lägg dig till rätta på mattan. Ta den tid du behöver.", 45], ["Det sticker mest i början. Blir det för mycket, lägg en tunn tröja emellan, eller kliv av.", 60], ["Du ska inte somna här. Du ska bara ligga.", 75], ["Kommer det tankar, så är det här en bra plats för dem.", 95], ["Låt axlarna bli tunga.", 105], ["Pirrar det i kroppen får det pirra.", 115], ["Låt nästa utandning bli lite längre.", 120], ["Det är tyst. Det får vara tyst.", 130], ["Inget att klara av. Inget att bli klar med.", 120], ["Snart är det färdigt. Rör lite på fingrar och tår.", 25], ["Rulla över på sidan och res dig sakta.", 12], ["Är du sömnig går du till sängen. Annars sitter du en stund i svagt ljus.", 8]]],
   vakenPill: ["Jag är klarvaken", [["Du har tagit en sömntablett. Stanna i sängen om du kan, den kan göra dig ostadig.", 8], ["Sitt gärna upp mot kudden en stund.", 9], ["Låt blicken vila på något mörkt.", 10], ["Du behöver inte somna. Du behöver bara ha det så bra som det går.", 14], ["Måste du upp, tänd lampan och håll i dig.", 8], ["Ta inte mer än du har fått ordinerat.", 8], ["Lägg dig ner igen när kroppen känns tung.", 10]]]
 };
 let run = 0, lock = null;
@@ -210,9 +236,9 @@ async function guide(name) {
   stop(); const id = run, g = G[name === "vaken" && pill() ? "vakenPill" : name];
   $("night").innerHTML = `<div class="in"><p class="line" id="ln" aria-live="off"></p><div class="row"><button data-act="nightHome">Avsluta</button></div></div>`;
   if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { if (id === run) lock = l; else l.release(); }).catch(() => { });
-  for (const [t, p] of g[1]) { if (id !== run) return; $("ln").textContent = t; await say(t); if (id !== run) return; await new Promise(r => setTimeout(r, p * 1000)); }
+  for (const [t, p] of g[1]) { if (id !== run) return; $("ln").textContent = t; await say(t); if (id !== run) return; if (db.voice && p > 40) $("ln").textContent = ""; await new Promise(r => setTimeout(r, p * 1000)); }
   if (id !== run) return; stop();
-  $("night").innerHTML = name === "vaken" ? `<div class="in"><div class="row"><button data-act="nightHome">Tillbaka</button></div></div>`
+  $("night").innerHTML = name === "vaken" || name === "matta" ? `<div class="in"><div class="row">${name === "vaken" && !pill() && db.eve.steps.some(s => s.on && s.g === "matta") ? `<button data-g="matta">Spikmattan</button>` : ""}<button data-act="nightHome">Tillbaka</button></div></div>`
     : `<div class="in"><p class="line">Ligg kvar om det är skönt. Annars går du upp en stund.</p><div class="row"><button data-g="${name}">En gång till</button><button data-g="vaken">Jag är klarvaken</button><button data-act="nightHome">Tillbaka</button></div></div>`;
 }
 
@@ -224,6 +250,15 @@ const A = {
   pill: () => { db.tonight = { key: R.nightKey(new Date()), pill: !pill() }; save(); nightHome(); },
   voice: () => { db.voice = !db.voice; save(); $("night").hidden ? render() : nightHome(); },
   tryVoice: () => { if (!("speechSynthesis" in window)) return toast("Telefonen saknar talsyntes."); const v = speechSynthesis.getVoices(); if (v.length && !v.some(x => /^sv/i.test(x.lang))) toast("Ingen svensk röst hittades i telefonen."); const old = db.voice; db.voice = true; say("Du behöver inte somna nu. Du behöver bara ligga här en stund."); db.voice = old; },
+  mat: () => { nightOpen(); guide("matta"); }, eveEdit: () => go("kvall"),
+  eveKeep: b => { db.eve.steps[+b.dataset.i].kept = true; save(); render(); },
+  eveRest: b => { Object.assign(db.eve.steps[+b.dataset.i], { on: false, since: null, rested: true }); save(); render(); toast("Steget vilar. Du kan ta tillbaka det när du vill."); },
+  eveAdd: b => { Object.assign(db.eve.steps[+b.dataset.i], { on: true, since: today() }); save(); render(); },
+  eveWait: () => { db.eve.snooze = R.addDays(today(), 3); save(); render(); },
+  eveSave: () => {
+    db.eve.steps.forEach((s, i) => { const t = $("e" + i).value.trim(), on = $("c" + i).checked && !!t; if (on && (!s.on || t !== s.t)) { s.since = today(); s.kept = false; } if (!on) { s.since = null; if (s.on) s.rested = true; } else s.rested = false; s.t = t; s.on = on; });
+    if (save()) { go("idag"); toast("Stegen är sparade."); }
+  },
   setBed: b => { db.set.bed = b.dataset.v; db.set.changed = today(); save(); render(); toast("Ny tidigaste tid: " + db.set.bed); },
   askLater: b => { $("ask").innerHTML = `<p>Gäller något av det här dig just nu?</p><ul><li>Svårt att hålla dig vaken på dagen</li><li>Epilepsi, bipolär sjukdom eller obehandlad sömnapné</li><li>Arbete eller körning där sömnighet är farlig</li></ul><button class="quiet" data-act="risk">Ja, något av det</button><button class="main" data-act="setBed" data-v="${esc(b.dataset.v)}">Nej, prova från ${esc(b.dataset.v)}</button>`; },
   risk: () => { $("ask").innerHTML = "<p>Behåll då din nuvarande tid. Kortare tid i sängen kan göra dig sömnigare på dagen, och det är inte värt risken.</p>"; },
