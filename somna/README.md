@@ -13,6 +13,7 @@ Vid ny version: höj `CACHE` i `sw.js` och versionen under Mer.
 - Allt ligger i telefonens webbläsare under `somna_db`. Inga hälsouppgifter får läggas i repot.
 - `somna_gh` är klockkopplingen. Med `src: "minform"` läses adress och nyckel från Min Forms `minform_gh`, som är originalet. Nyckeln kopieras inte och följer inte med i säkerhetskopian.
 - Klockdata kommer från samma Google Apps Script som Min Form använder (`google-health/Kod.gs` i Min-form, `days[datum].sleepMin` och `sl.awake`). Somna ändrar aldrig något i Min Form.
+- Klockan hämtas när appen öppnas eller nattläget lämnas, om tre timmar har gått, eller en halvtimme om nattens sömn saknas efter kl. 05. Aldrig i nattläget eller när appen är stängd.
 - Återställning: Mer → Läs in en kopia.
 
 ## Regler

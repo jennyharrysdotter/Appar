@@ -84,7 +84,7 @@ function saveNight() {
 function vWeek() {
   const t = today(), list = R.range(db.nights, t, 7), s = R.summary(list), prev = R.summary(R.range(db.nights, t, 7, 7));
   let h = `<h1>Senaste veckan</h1>`;
-  if (!list.length) return h + `<p>Här syns mönstret när du har fyllt i några nätter. Enstaka nätter säger inte så mycket.</p><button class="main" data-act="morning">Fyll i natten</button>`;
+  if (!list.length) return h + `<p>Här syns mönstret när du har fyllt i några nätter. Enstaka nätter säger inte så mycket.</p><button class="main" data-act="morning">Fyll i natten</button>` + watchList();
   h += `<ul class="nights" id="bars"></ul><div class="axis" id="axis"></div><div class="key"><span>Sov</span><span>Vaken i sängen</span></div>`;
   if (!s) h += `<p>Efter tre nätter visas ett genomsnitt.</p>`;
   else {
@@ -95,7 +95,11 @@ function vWeek() {
   }
   h += `<section class="part">${planHtml()}</section>`;
   if (R.legs(db.nights, t)) h += `<section class="part"><h2>Pirret i benen</h2><p>Flera nätter har det pirrat i benen och släppt när du rört dig. Det mönstret kan passa med restless legs, som ibland hänger ihop med järnbrist. Appen kan inte avgöra det, men ett blodprov kan ge besked. Ta inte järn utan prov.</p></section>`;
-  return h;
+  return h + watchList();
+}
+function watchList() {
+  const k = Object.keys(db.watch).sort().reverse().slice(0, 14); if (!k.length) return "";
+  return `<section class="part"><h2>Klockans nätter</h2><p class="soft small">Klockans uppskattning, för den som är nyfiken. Din egen känsla väger tyngre.</p><dl id="wl">${k.map(x => `<dt>${nice(x).toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short" })}</dt><dd>${R.dur(db.watch[x].sleep)}${db.watch[x].awake ? `<br><span class="soft small">vaken ${R.dur(db.watch[x].awake)}</span>` : ""}</dd>`).join("")}</dl></section>`;
 }
 function planHtml() {
   const p = R.proposal(db.nights, db.set, today()), base = `<h2>Din sovtid</h2><p>Tidigast ${esc(db.set.bed)}, upp ${esc(db.set.rise)}.`;
@@ -126,7 +130,9 @@ const okUrl = u => { try { const x = new URL(u); return x.protocol === "https:" 
 let syncing = false;
 async function sync(force) {
   const c = ghCfg(); if (syncing || !okUrl(c.url) || !c.key || !navigator.onLine || !$("night").hidden) return;
-  if (!force && c.at && Date.now() - c.at < 3 * 36e5) return;
+  // Saknas nattens sömn på morgonen räcker en halvtimme sedan förra hämtningen, annars tre timmar.
+  const wait = new Date().getHours() >= 5 && !db.watch[today()] ? 18e5 : 3 * 36e5;
+  if (!force && c.at && Date.now() - c.at < wait) return;
   syncing = true; const keep = read(GH, {}), ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
   try {
     const u = new URL(c.url); u.searchParams.set("key", c.key); u.searchParams.set("days", "14"); if (force) u.searchParams.set("fresh", "1");
@@ -153,7 +159,7 @@ function vMore() {
   <section class="part"><h2>Rösten i nattläget</h2><p>Somna använder telefonens egen svenska röst.</p><button class="quiet" data-act="tryVoice">Provlyssna</button><button class="quiet" data-act="voice" aria-pressed="${db.voice}">${db.voice ? "Stäng av rösten" : "Slå på rösten"}</button></section>
   <section class="part"><h2>Säkerhetskopia</h2><p>Allt ligger bara i den här telefonen. Rensar du webbläsaren försvinner det.</p><button class="quiet" data-act="export">Spara en kopia</button><label class="quiet" for="imp">Läs in en kopia</label><input id="imp" type="file" accept="application/json,.json" hidden></section>
   <section class="part"><h2>När appen inte räcker</h2><p>Somna är självhjälp och ställer inga diagnoser. Ring 1177 för råd om du har svårt att hålla dig vaken på dagen, om någon hör andningsuppehåll eller om du mår sämre. Sluta inte tvärt med sömntabletter du tar regelbundet.</p><p>Har du tankar på att ta ditt liv, ring 112 eller Mind 90101.</p></section>
-  <section class="part"><button class="text" data-act="wipe">Radera allt i Somna</button><p class="soft small">Version 1.0</p></section>`;
+  <section class="part"><button class="text" data-act="wipe">Radera allt i Somna</button><p class="soft small">Version 1.1</p></section>`;
 }
 function exportDb() { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([JSON.stringify(db)], { type: "application/json" })); a.href = u; a.download = "somna-" + today() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
 
@@ -175,7 +181,7 @@ function nightOpen() {
 function nightHome() {
   stop(); $("night").innerHTML = `<div class="in"><h1>Vad är starkast just nu?</h1><button class="pick" data-g="tankar">Tankarna snurrar</button><button class="pick" data-g="kropp">Kroppen är uppvarvad</button><button class="pick" data-g="vaken">Jag är klarvaken</button><button class="pill" data-act="pill" aria-pressed="${pill()}">${pill() ? "Sömntablett tagen i kväll. Ändra" : "Jag har tagit sömntablett i kväll"}</button><div class="row"><button data-act="voice">${db.voice ? "Rösten är på" : "Rösten är av"}</button><button data-act="nightClose">Lämna nattläget</button></div></div>`;
 }
-function nightClose() { stop(); $("night").hidden = true; bar(); ["view", "tabs"].forEach(x => { $(x).inert = false; }); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); go("idag"); }
+function nightClose() { stop(); $("night").hidden = true; bar(); ["view", "tabs"].forEach(x => { $(x).inert = false; }); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); go("idag"); sync(); }
 function stop() { run++; try { speechSynthesis.cancel(); } catch (e) { } if (lock) { lock.release().catch(() => { }); lock = null; } }
 function say(t) {
   return new Promise(done => {

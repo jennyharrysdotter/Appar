@@ -25,7 +25,11 @@ with sync_playwright() as pw:
     p.evaluate("""()=>{const d=JSON.parse(localStorage.somna_db);[[4,'23:15',90,15],[5,'23:00',120,30],[6,'23:30',60,0],[7,'00:10',30,60],[8,'22:50',120,30],[9,'23:00',60,60]].forEach(([k,out,onset,waso])=>d.nights['2026-03-0'+k]={out,onset,waso,wake:'06:40',up:'07:00',rest:2,body:'ben',ease:true,med:'ingen',warm:false});localStorage.somna_db=JSON.stringify(d);localStorage.minform_gh=JSON.stringify({url:'https://script.google.com/macros/s/TEST/exec',key:'k1'})}""")
     p.reload(); p.click("[data-go=mer]"); snap(p, "3-mer"); p.click("text=Använd kopplingen från Min Form"); p.wait_for_selector("text=7 nätter hämtade")
     assert "key=k1" in hits[0] and "k1" not in p.evaluate("localStorage.somna_gh + localStorage.somna_db"), "nyckeln ska inte kopieras"
-    p.click("[data-go=vecka]"); t = p.inner_text("main"); assert "Klockans bild" in t and "Pirret i benen" in t; assert p.locator(".nights li").count() == 7
+    p.click("[data-go=vecka]"); t = p.inner_text("main"); assert p.locator("#wl dt").count() == 7 and "6 tim 40 min" in p.inner_text("#wl")
+    n0 = len(hits); p.click("[data-go=natt]"); p.clock.set_system_time(dt.datetime(2026, 3, 11, 6, 30)); p.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); p.wait_for_timeout(100); assert len(hits) == n0, "inget hämtas i nattläget"
+    days["2026-03-11"] = {"sleepMin": 380, "sl": {"awake": 30}}; p.click("text=Lämna nattläget"); p.wait_for_timeout(800); assert p.evaluate("!!JSON.parse(localStorage.somna_db).watch['2026-03-11']"); assert len(hits) == n0 + 1
+    p.evaluate("()=>{const d=JSON.parse(localStorage.somna_db),n=d.nights;d.nights={};localStorage.somna_db=JSON.stringify(d);window.name=JSON.stringify(n)}"); p.reload(); p.click("[data-go=vecka]"); assert p.locator("#wl dt").count() == 8, "listan ska synas utan egna nätter"; snap(p, "8-klocka")
+    p.evaluate("()=>{const d=JSON.parse(localStorage.somna_db);d.nights=JSON.parse(window.name);localStorage.somna_db=JSON.stringify(d)}"); p.clock.set_system_time(dt.datetime(2026, 3, 10, 7, 40)); p.reload(); p.click("[data-go=vecka]"); assert "Klockans bild" in t and "Pirret i benen" in t; assert p.locator(".nights li").count() == 7
     snap(p, "4-vecka"); p.click("text=Se förslaget"); p.click("text=Ja, något av det"); assert "Behåll då" in p.inner_text("#ask")
     p.click("text=Se förslaget"); p.click("text=Nej, prova från"); assert p.evaluate("JSON.parse(localStorage.somna_db).set.bed") == "23:30"
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
