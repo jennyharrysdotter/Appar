@@ -688,7 +688,7 @@ document.addEventListener('click', async e => {
   if (a === 'pDir') { const v = el.dataset.v; P.dirs = v === 'any' ? [] : P.dirs.includes(v) ? P.dirs.filter(d => d !== v) : [...P.dirs, v]; P.locks = []; rollPalette(); render(); }
   if (a === 'pTheme') { P.theme = el.dataset.v; P.locks = []; rollPalette(); render(); }
   if (a === 'pMood') { P.mood = el.dataset.v; P.locks = []; rollPalette(); render(); }
-  if (a === 'pCount') { P.count = Math.min(5, Math.max(3, P.count + Number(el.dataset.d))); P.locks = P.locks.slice(0, P.count); rollPalette(); render(); }
+  if (a === 'pCount') { P.count = Math.min(10, Math.max(3, P.count + Number(el.dataset.d))); P.locks = P.locks.slice(0, P.count); rollPalette(); render(); }
   if (a === 'imgPick') $('#imgInput').click();
   if (a === 'imgClear') { IMG = null; render(); }
   if (a === 'imgCorrect') { IMG.correct = !IMG.correct; IMG.swap = {}; runImageAnalysis(); render(); }
@@ -698,7 +698,7 @@ document.addEventListener('click', async e => {
   if (a === 'imgAlt') openImageAlternatives(Number(el.dataset.k));
   if (a === 'imgUse') {
     const bases = imageToBases(imageItems());
-    Object.assign(P, { result: bases, locks: [], count: Math.min(5, Math.max(3, bases.length)) }); savePal(); render();
+    Object.assign(P, { result: bases, locks: [], count: Math.min(10, Math.max(3, bases.length)) }); savePal(); render();
     setTimeout(() => document.querySelector('.palrow')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
     toast(t('imgUsed'));
   }
@@ -747,7 +747,7 @@ document.addEventListener('click', async e => {
       Object.assign(S, { start: f.start, end: f.end, n: f.codes.length, mode: f.mode || 'vivid', locks, view: 'blend' });
       recompute(); render(); scrollTo(0, 0);
     } else if (f) {
-      Object.assign(P, { type: f.type === 'image' ? P.type : f.type || 'random', mood: f.mood || 'all', theme: f.theme || P.theme, dirs: Array.isArray(f.dirs) ? f.dirs : f.dir === 'red' ? ['red', 'pink'] : f.dir && f.dir !== 'any' ? [f.dir] : [], count: Math.min(5, Math.max(3, f.bases.length)), anchor: null, locks: [], result: f.bases.map(b => ({ code: b.code, shadows: b.shadows || [] })) });
+      Object.assign(P, { type: f.type === 'image' ? P.type : f.type || 'random', mood: f.mood || 'all', theme: f.theme || P.theme, dirs: Array.isArray(f.dirs) ? f.dirs : f.dir === 'red' ? ['red', 'pink'] : f.dir && f.dir !== 'any' ? [f.dir] : [], count: Math.min(10, Math.max(3, f.bases.length)), anchor: null, locks: [], result: f.bases.map(b => ({ code: b.code, shadows: b.shadows || [] })) });
       savePal(); S.view = 'palette'; render(); scrollTo(0, 0);
     }
   }

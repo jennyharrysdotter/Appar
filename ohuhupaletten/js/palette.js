@@ -143,7 +143,7 @@ const HARMONY = {
  * @param {Array} o.pens    pennor med lab (blendern borttagen)
  * @param {string} o.type   'random' | 'mono' | 'analog' | 'complement' | 'triad'
  * @param {string} o.mood   nyckel i MOODS
- * @param {number} o.count  antal grundfärger (3–5)
+ * @param {number} o.count  antal grundfärger (3–10)
  * @param {object} o.anchor valfri startpenna
  * @param {Array}  o.locks  låsta grundfärger (pennor) som ska ligga kvar
  */

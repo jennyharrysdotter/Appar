@@ -1,6 +1,6 @@
 // Nätet först, förbi webbläsarens HTTP-cache (GitHub Pages cachar annars i 10 min),
 // så att nya versioner syns direkt. Sparad kopia används bara offline.
-const CACHE = "ohuhupaletten-v25";
+const CACHE = "ohuhupaletten-v26";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./css/style.css", "./js/app.js", "./js/blend.js", "./js/palette.js", "./js/favorites.js", "./js/image.js", "./js/sheets.js", "./js/tools.js", "./js/fill.js",
   "./js/color.js", "./js/registry.js", "./js/i18n.js", "./data/pens.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {

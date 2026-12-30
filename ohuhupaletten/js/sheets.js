@@ -75,27 +75,31 @@ export function paletteSheet(bases, title) {
   const ctx = setup('Övningsblad – palett', title);
   const { g } = ctx;
   heading(ctx, '1. Färgprov', 'Grundfärgen och dess skuggor. Färglägg rutorna och jämför.');
-  const rowH = 150;
+  // radhöjd anpassas så att upp till 10 grundfärger får plats på ett A4
+  const rowH = Math.min(150, Math.max(78, (H - ctx.y - 560) / bases.length));
+  const bh = Math.max(26, rowH - 84), compact = rowH < 120;
   bases.forEach(b => {
     const items = [b.pen, ...b.shadows];
     items.forEach((p, i) => {
       const x = M + i * 260;
-      chip(g, x, ctx.y, p.hex, p.code);
-      g.fillStyle = SOFT; g.font = '400 18px system-ui, sans-serif';
-      g.fillText(i === 0 ? 'grundfärg' : i === 1 ? 'skugga' : 'djup skugga', x, ctx.y + 128);
-      box(g, x, ctx.y + 40, 230, 66);
+      chip(g, x, ctx.y, p.hex, p.code, compact ? 26 : 30);
+      if (!compact) { g.fillStyle = SOFT; g.font = '400 18px system-ui, sans-serif'; g.fillText(i === 0 ? 'grundfärg' : i === 1 ? 'skugga' : 'djup skugga', x, ctx.y + 40 + bh + 22); }
+      box(g, x, ctx.y + (compact ? 32 : 40), 230, bh);
     });
     ctx.y += rowH;
   });
+  if (compact) { g.fillStyle = SOFT; g.font = '400 18px system-ui, sans-serif'; g.fillText('Kolumner: grundfärg · skugga · djup skugga', M, ctx.y + 4); ctx.y += 20; }
   ctx.y += 45;
   heading(ctx, '2. Skugga en kula', 'Ljuset kommer uppifrån vänster (☀). Grundfärg överallt, skuggor nedåt höger.');
-  const n = bases.length, cols = Math.min(n, 3), cw = (W - 2 * M) / cols, rad = Math.min(105, cw / 2 - 40);
+  const n = bases.length, cols = n <= 3 ? n : n <= 8 ? 4 : 5, cw = (W - 2 * M) / cols, rows = Math.ceil(n / cols);
+  const rad = Math.max(34, Math.min(105, cw / 2 - 36, ((H - ctx.y - 110) / rows - 110) / 2));
   bases.forEach((b, i) => {
     const cx = M + (i % cols) * cw + cw / 2, cy = ctx.y + Math.floor(i / cols) * (rad * 2 + 110) + rad + 20;
     g.strokeStyle = LINE; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, rad, 0, 7); g.stroke();
     g.setLineDash([6, 8]); g.beginPath(); g.ellipse(cx + 18, cy + rad + 16, rad * 0.8, 14, 0, 0, 7); g.stroke(); g.setLineDash([]);
     g.fillStyle = INK; g.font = '400 26px system-ui, sans-serif'; g.fillText('☀', cx - rad - 10, cy - rad + 6);
     g.font = '700 20px system-ui, sans-serif'; g.textAlign = 'center';
+    g.font = `700 ${n > 6 ? 16 : 20}px system-ui, sans-serif`;
     g.fillText([b.pen.code, ...b.shadows.map(s => s.code)].join(' → '), cx, cy + rad + 58); g.textAlign = 'left';
   });
   return ctx.c;
