@@ -48,6 +48,7 @@ section,form,.col{display:grid;gap:14px;align-content:start}
 .box{background:var(--soft);border-radius:18px;padding:18px;display:grid;gap:12px;overflow-wrap:anywhere}
 .box button:not(.go):not(.txt){background:var(--bg)}
 .tag{font-size:14px;font-weight:600;color:var(--c)}
+.short{border:2px solid var(--c);border-radius:14px;padding:12px 14px;display:grid;gap:6px;background:var(--bg);overflow-wrap:anywhere}.short b{line-height:1.3}.box .short button:not(.go):not(.txt){background:var(--soft)}
 .letter{white-space:pre-wrap}.q{font:600 20px/1.3 Gabarito,Figtree,sans-serif}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 nav div{max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -99,7 +100,18 @@ const patch=(id,o)=>S[id]&&write(id,{...S[id],...o});
 /* ---------- Beräkningar ---------- */
 const goals=s=>list('mal').filter(g=>g.status===(s||'aktiv')).sort((a,b)=>a.skapad<b.skapad?-1:1);
 const steps=()=>list('steg');
-const lastDone=g=>steps().filter(s=>s.mal===g&&s.klar).map(s=>s.klar).sort().pop()||'';
+/* Delmål: 1–8 veckor. Ett per årsmål, högst tre totalt. Steg kan höra till ett delmål eller direkt till målet. */
+const MAX_SHORT=3,WEEKS=[1,2,4,6,8];
+const dms=()=>list('delmal').filter(d=>d.status==='aktiv'&&(!d.mal||S[d.mal]?.status==='aktiv')).sort((a,b)=>a.slut<b.slut?-1:1);
+const root=id=>S[id]?.typ==='delmal'&&S[id].mal?S[id].mal:id;
+const dag=x=>parse(x).toLocaleDateString('sv-SE',{day:'numeric',month:'long'});
+const kvar=d=>{const n=-daysSince(d.slut);return n<0?'Tiden är ute':n===0?'Sista dagen idag':n===1?'1 dag kvar':n+' dagar kvar'};
+function saveShort(mal,titel,veckor,omrade){
+  if(!titel){toast('Skriv vad delmålet är.');return ''}
+  if(dms().length>=MAX_SHORT){toast('Du har redan tre delmål. Gör klart eller släpp ett först.');return ''}
+  if(mal&&dms().some(d=>d.mal===mal)){toast('Målet har redan ett delmål.');return ''}
+  const id=nid('delmal');return write(id,{typ:'delmal',status:'aktiv',mal:mal||'',omrade:S[mal]?.omrade||omrade||'liv',titel,slut:iso(add(new Date(),7*(WEEKS.includes(+veckor)?+veckor:4))),skapad:today(),klar:null})?id:''}
+const lastDone=g=>steps().filter(s=>root(s.mal)===root(g)&&s.klar).map(s=>s.klar).sort().pop()||'';
 const color=a=>'--c:var(--'+(AREAS[a]?a:'dim')+')';
 const areaOf=s=>S[s.mal]?.omrade||'';
 const today=()=>iso(new Date());
@@ -121,20 +133,23 @@ function ring(big){
 /* ---------- Byggstenar ---------- */
 const btn=(a,t,id='',c='',x='')=>`<button type="button" data-a="${a}" data-id="${esc(id)}" class="${c}" ${x}>${t}</button>`;
 const fld=(id,l,ph='',area=false)=>`<label for="${id}">${l}${area?`<textarea id="${id}" placeholder="${esc(ph)}">${esc(D[id])}</textarea>`:`<input id="${id}" placeholder="${esc(ph)}" value="${esc(D[id])}">`}</label>`;
-const sel=(id,l,o)=>`<label for="${id}">${l}<select id="${id}">${o.map(([v,t])=>`<option value="${esc(v)}" ${D[id]===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const sel=(id,l,o)=>`<label for="${id}">${l}<select id="${id}">${o.map(([v,t])=>`<option value="${esc(v)}" ${(D[id]??(/tid/.test(id)?'4':''))===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 const del=id=>btn('del',sure===id?'Säker? Ta bort':'Ta bort',id,'txt');
 const stepRow=(s,small)=>`<div class="item ${s.klar?'done':''}" style="${color(areaOf(s))}"><button type="button" class="tick" data-a="tick" data-id="${s.id}" aria-pressed="${!!s.klar}" aria-label="Klart: ${esc(s.text)}"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-10"/></svg></button><div><b>${esc(small&&s.litet&&!s.klar?s.litet:s.text)}</b><span class="sm dim">${esc(S[s.mal]?.titel||'Fristående steg')}</span>${s.anm?`<p class="note">${esc(s.anm)}</p>`:''}<details id="skriv-${s.id}"><summary>${s.anm?'Ändra anteckningen':'Skriv här'}</summary><div class="col"><label for="a-${s.id}">Min anteckning<textarea id="a-${s.id}" rows="4" placeholder="Skriv ditt svar eller det du kommer på">${esc(D['a-'+s.id]??s.anm)}</textarea></label><div>${btn('note','Spara anteckningen',s.id,'go')}</div><label for="t-${s.id}">Ändra själva steget<textarea id="t-${s.id}" rows="3">${esc(D['t-'+s.id]??s.text)}</textarea></label><div class="row">${btn('steptext','Spara ändringen',s.id)}${del(s.id)}</div></div></details></div></div>`;
-const goalOpts=()=>[['','Inget mål'],...goals().map(g=>[g.id,g.titel])];
+const weekOpts=WEEKS.map(n=>[String(n),n===1?'1 vecka':n+' veckor']);
+const shortBox=(d,full)=>`<div class="short" style="${color(d.omrade)}"><b>${esc(d.titel)}</b><span class="sm dim">${kvar(d)}, till ${dag(d.slut)}</span>${d.slut<today()?`<p class="sm">Hur gick det? Förläng om det fortfarande är rätt, annars är det helt okej att släppa.</p><div class="row">${btn('sdone','Klart',d.id)}${btn('smore','Två veckor till',d.id)}${btn('sdrop','Släpp',d.id,'txt')}</div>`:full?`<div class="row">${btn('sdone','Klart',d.id)}${btn('sdrop','Släpp',d.id,'txt')}</div>`:''}</div>`;
+const goalOpts=()=>[['','Inget mål'],...dms().map(d=>[d.id,'Delmål: '+d.titel]),...goals().map(g=>[g.id,g.titel])];
 
 /* ---------- Vyer ---------- */
 const V={
 idag(){
-  const g=goals();if(!g.length)return V.start();
+  const g=goals(),kort=dms();if(!g.length&&!kort.length)return V.start();
   const t=today(),day=S['dag-'+t]||{},w=week(new Date()),mine=steps().filter(s=>s.vecka===w);
   const open=mine.filter(s=>!s.klar).sort((a,b)=>lastDone(a.mal)<lastDone(b.mal)?-1:1),dn=mine.filter(s=>s.klar===t);
   const n=PER_ENERGY[day.energi]||2,show=allSteps?open:open.slice(0,Math.max(0,n-dn.length));
   const old=steps().filter(s=>!s.klar&&s.vecka<w);
   return `<section><h2>Hur är energin?</h2><div class="seg">${[['lag','Låg'],['lagom','Lagom'],['hog','Hög']].map(([k,l])=>btn('energi',l,k,'',`aria-pressed="${day.energi===k}"`)).join('')}</div></section>
+  ${kort.length?`<section><h2>På kort sikt</h2>${kort.map(d=>shortBox(d)).join('')}</section>`:''}
   <section><h2>Dagens steg</h2><div>${show.map(s=>stepRow(s,day.energi==='lag')).join('')}${dn.map(s=>stepRow(s)).join('')}</div>
   ${!show.length?`<p class="dim">${dn.length?'Det räcker för idag.':open.length?'Inget mer idag.':'Inga steg kvar den här veckan. Lägg till ett, eller låt det vara så.'}</p>`:''}
   ${open.length>show.length||allSteps?btn('all',allSteps?'Visa bara dagens':`Visa alla ${open.length} steg i veckan`):''}
@@ -149,6 +164,8 @@ mal(){
   const a=goals(),rest=[...goals('pausad'),...goals('klar')];
   return `<section><h2>Aktiva mål, ${a.length} av ${MAX_GOALS}</h2>${a.map(goalBox).join('')||'<p class="dim">Inga aktiva mål än.</p>'}</section>${props()}
   ${a.length<MAX_GOALS?`<section><details ${a.length?'':'open'}><summary>Lägg till ett mål</summary><form data-f="mal">${sel('g-omrade','Område',Object.entries(AREAS))}${fld('g-titel','Mål','Vad ska vara sant när året är slut?')}${fld('g-varfor','Varför är det viktigt för dig?')}${fld('g-matt','Hur märker du att det går framåt?','Till exempel en siffra eller en känsla')}${fld('g-steg','Första steget den här veckan')}${fld('g-litet','Minsta varianten av steget')}<button class="go">Lägg till målet</button></form></details>${a.length?`<details><summary>Be ChatGPT om förslag</summary><div class="col">${Object.entries(AREAS).map(([k,l])=>fld('i-'+k,l,'',true)).join('')}<div>${btn('interview','Fråga ChatGPT','','go','')}</div>${coachNote('mal')}</div></details>`:''}</section>`:'<p class="dim">Tre är taket. Vill du ha in något nytt behöver något annat pausas eller bli klart.</p>'}
+  <section><h2>Kortsiktiga mål för sig</h2><p class="dim">För sådant som inte hör till ett årsmål. Högst tre delmål totalt är igång samtidigt.</p>${dms().filter(d=>!d.mal).map(d=>shortBox(d,true)).join('')}${dms().length<MAX_SHORT?`<details id="kortmal"><summary>Lägg till ett kortsiktigt mål</summary><form data-f="kort">${fld('k-titel','Vad ska vara klart?')}${sel('k-omrade','Område',Object.entries(AREAS))}${sel('k-tid','På hur lång tid?',weekOpts)}<button class="go">Lägg till</button></form></details>`:''}
+  ${list('delmal').some(d=>d.status==='klar')?`<details id="klaradelmal"><summary>Klara delmål</summary>${list('delmal').filter(d=>d.status==='klar').map(d=>`<p>${esc(d.titel)}, ${dag(d.klar)}</p>`).join('')}</details>`:''}</section>
   ${rest.length?`<section><h2>Pausade och klara</h2>${rest.map(g=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(g.titel)}</b><span class="sm dim">${g.status==='klar'?'Klart':'Pausat'}</span></div><div class="row">${btn('activate','Aktivera',g.id)}${del(g.id)}</div></div>`).join('')}</section>`:''}`},
 ideer(){
   const I=list('ide').sort((a,b)=>a.skapad<b.skapad?1:-1),by=s=>I.filter(i=>i.status===s),act=by('igang');
@@ -175,10 +192,14 @@ aret(){
 const QS=[['bra','Vad gav dig något den här veckan?'],['skav','Vad skavde eller blev inte av, och vad tror du det beror på?'],['viktigt','Vad är viktigast nästa vecka?'],['tid','Hur ser veckan ut, och hur mycket orkar du?']];
 const coachNote=k=>K?.kind!==k?'':`<div class="box" id="gpt"><h3>Texten är kopierad</h3><p>1. Öppna ChatGPT, klistra in texten och skicka.</p><p>2. Kopiera hela svaret. Det ser ut som kod, och det ska det göra.</p><p>3. Klistra in svaret här.</p><div><a href="https://chatgpt.com/" target="_blank" rel="noopener">Öppna ChatGPT</a></div>${fld('k-svar','Svaret från ChatGPT','',true)}<div class="row">${btn('gptread','Läs in svaret','','go')}${btn('gptcopy','Kopiera texten igen')}${btn('gptcancel','Avbryt','','txt')}</div><details><summary>Visa texten som skickas</summary><textarea readonly rows="8" aria-label="Texten till ChatGPT">${esc(K.prompt)}</textarea></details></div>`;
 const props=()=>!P.length?'':`<section id="forslag"><h2>Förslag från ChatGPT</h2><p class="dim">Välj det som känns som ditt, ändra eller ta bort resten.</p>${Pq?`<p class="q">${esc(Pq)}</p>`:''}${P.map((x,i)=>`<div class="box" style="${color(x.omrade)}"><span class="tag">${AREAS[x.omrade]}</span>${pe===i?['titel','varfor','matt','steg','litet'].map((k,j)=>`<label for="p-${i}-${k}">${['Mål','Varför','Märks genom','Första steget','Minsta varianten'][j]}<textarea id="p-${i}-${k}" data-p="${i}" data-k="${k}" rows="2">${esc(x[k])}</textarea></label>`).join(''):`<h3>${esc(x.titel)}</h3>${x.steg?`<p><b>Börja med:</b> ${esc(x.steg)}</p>`:''}<details id="mer-p${i}"><summary>Varför och hur det märks</summary><p>${esc(x.varfor)}</p><p><b>Märks genom:</b> ${esc(x.matt)}</p>${x.litet?`<p><b>Minsta varianten:</b> ${esc(x.litet)}</p>`:''}</details>`}<div class="row">${btn('take','Välj målet',i,'go')}${btn('editp',pe===i?'Klar med ändringen':'Ändra',i)}${btn('skip','Ta bort',i,'txt')}</div></div>`).join('')}</section>`;
+function shortPart(g){
+  const d=dms().find(d=>d.mal===g.id),x=D.dp;if(d)return shortBox(d,true);
+  if(x?.mal===g.id)return `<div class="short" style="${color(g.omrade)}"><span class="sm dim">Förslag på delmål, ${x.veckor===1?'1 vecka':x.veckor+' veckor'}</span><b>${esc(x.titel)}</b>${x.steg.map(s=>`<span class="sm">Steg: ${esc(s.text)}</span>`).join('')}<div class="row">${btn('shorttake','Välj delmålet','','go')}${btn('shortskip','Nej tack','','txt')}</div></div>`;
+  return `<details id="dm-${g.id}"><summary>Sätt ett delmål</summary><div class="col">${fld('m-titel-'+g.id,'Vad ska vara klart?','Ett första kliv mot målet')}${sel('m-tid-'+g.id,'På hur lång tid?',weekOpts)}<div class="row">${btn('shortsave','Spara delmålet',g.id,'go')}${btn('shortask','Fråga ChatGPT om förslag',g.id)}</div>${K?.r===g.id?coachNote('delmal'):''}</div></details>`}
 function goalBox(g){
-  const st=steps().filter(s=>s.mal===g.id&&s.klar),l=lastDone(g.id),still=daysSince(l||g.skapad),nx=steps().filter(s=>s.mal===g.id&&!s.klar).sort((a,b)=>a.vecka<b.vecka?-1:1)[0];
+  const st=steps().filter(s=>root(s.mal)===g.id&&s.klar),l=lastDone(g.id),still=daysSince(l||g.skapad),nx=steps().filter(s=>root(s.mal)===g.id&&!s.klar).sort((a,b)=>a.vecka<b.vecka?-1:1)[0];
   if(edit===g.id)return `<form class="box" data-f="redigera" data-id="${g.id}">${fld('e-titel','Mål')}${fld('e-varfor','Varför')}${fld('e-matt','Märks genom')}<div class="row"><button class="go">Spara</button>${btn('cancel','Avbryt','','txt')}</div></form>`;
-  return `<div class="box" style="${color(g.omrade)}"><span class="tag">${AREAS[g.omrade]||''}</span><h3>${esc(g.titel)}</h3>${nx?`<p><b>Nästa steg:</b> ${esc(nx.text)}</p>`:'<p class="dim">Inget steg inplanerat.</p>'}<p class="sm dim">${st.length} klara steg${l?', senast '+(still===0?'idag':still===1?'igår':'för '+still+' dagar sedan'):''}</p>${still>=STALL?`<p><b>Målet har stått still i ${still} dagar.</b> Är det fortfarande rätt mål, eller är steget för stort?</p>`:''}<details id="mer-${g.id}"><summary>Mer om målet</summary><div class="col">${steps().filter(x=>x.mal===g.id&&x.anm).map(x=>`<div><b class="sm">${esc(x.text)}</b><p class="note">${esc(x.anm)}</p></div>`).join('')}${g.varfor?`<p>${esc(g.varfor)}</p>`:''}${g.matt?`<p class="sm"><b>Märks genom:</b> ${esc(g.matt)}</p>`:''}<div class="row">${btn('editgoal','Ändra',g.id)}${btn('finish','Klart',g.id)}${btn('pause','Pausa',g.id,'txt')}${del(g.id)}</div></div></details></div>`}
+  return `<div class="box" style="${color(g.omrade)}"><span class="tag">${AREAS[g.omrade]||''}</span><h3>${esc(g.titel)}</h3>${shortPart(g)}${nx?`<p><b>Nästa steg:</b> ${esc(nx.text)}</p>`:'<p class="dim">Inget steg inplanerat.</p>'}<p class="sm dim">${st.length} klara steg${l?', senast '+(still===0?'idag':still===1?'igår':'för '+still+' dagar sedan'):''}</p>${still>=STALL?`<p><b>Målet har stått still i ${still} dagar.</b> Är det fortfarande rätt mål, eller är steget för stort?</p>`:''}<details id="mer-${g.id}"><summary>Mer om målet</summary><div class="col">${steps().filter(x=>root(x.mal)===g.id&&x.anm).map(x=>`<div><b class="sm">${esc(x.text)}</b><p class="note">${esc(x.anm)}</p></div>`).join('')}${g.varfor?`<p>${esc(g.varfor)}</p>`:''}${g.matt?`<p class="sm"><b>Märks genom:</b> ${esc(g.matt)}</p>`:''}<div class="row">${btn('editgoal','Ändra',g.id)}${btn('finish','Klart',g.id)}${btn('pause','Pausa',g.id,'txt')}${del(g.id)}</div></div></details></div>`}
 function letter(id,W,n){return `${W.brev?`<div class="box"><h3>Brev från ChatGPT</h3><p class="letter">${esc(W.brev)}</p>${W.fraga?`<p class="q">${esc(W.fraga)}</p>`:''}</div>`:'<p>Avstämningen är sparad.</p>'}
   ${(W.forslag||[]).length?`<h3>Föreslagna steg för vecka ${wno(W.plan||n)}</h3>${W.forslag.map((s,i)=>`<div class="box" style="${color(areaOf(s))}"><b>${esc(s.text)}</b>${s.litet?`<span class="sm">Minsta varianten: ${esc(s.litet)}</span>`:''}<div class="row">${btn('takestep','Ta med',id+'|'+i,'go')}${btn('skipstep','Nej tack',id+'|'+i,'txt')}</div></div>`).join('')}`:''}<div>${btn('reopen','Gör om avstämningen',id,'txt')}</div>`}
 
@@ -207,6 +228,7 @@ const sendCopy=()=>navigator.clipboard?navigator.clipboard.writeText(K.prompt).t
 function ask(kind,prompt,r){K={kind,prompt,r};delete D['k-svar'];keep();sendCopy();pe=null;setTimeout(()=>$('gpt')?.scrollIntoView({block:'start'}),60)}
 const OK={
   mal(v){const room=MAX_GOALS-goals().length;pe=null;P=(Array.isArray(v.mal)?v.mal:[]).filter(m=>AREAS[m?.omrade]&&str(m.titel,200)).slice(0,room).map(m=>({omrade:m.omrade,titel:str(m.titel,200),varfor:str(m.varfor,300),matt:str(m.matt,300),steg:str(m.steg,400),litet:str(m.litet,400)}));Pq=str(v.fraga,400);if(!P.length)throw{code:'bad'};keep();setTimeout(()=>$('forslag')?.scrollIntoView({block:'start'}),60)},
+  delmal(v){const t=str(v.titel,200);if(!t||!S[K.r])throw{code:'bad'};D.dp={mal:K.r,titel:t,veckor:WEEKS.includes(+v.veckor)?+v.veckor:4,steg:(Array.isArray(v.steg)?v.steg:[]).map(x=>({text:str(x?.text,400),litet:str(x?.litet,400)})).filter(x=>x.text).slice(0,2)};keep()},
   vecka(v){const r=K.r,sv=answers();const brev=str(v.brev,2500);if(!brev)throw{code:'bad'};
     storeWeek(r,{svar:sv,brev,fraga:str(v.fraga,500),forslag:(Array.isArray(v.steg)?v.steg:[]).map(s=>({mal:S[s?.mal]?s.mal:'',text:str(s?.text,400),litet:str(s?.litet,400)})).filter(s=>s.text).slice(0,4)})}
 };
@@ -215,6 +237,9 @@ const interview=()=>{
   if(!Object.keys(d).length)return toast('Skriv något i minst ett område först.');
   const room=MAX_GOALS-goals().length;
   ask('mal',`${TON}\n\nUPPGIFT: Formulera högst ${room} mål för 2027 utifrån DATA, bara i områden personen har skrivit om. Målen ska vara personens egna, möjliga att påverka och kännas igen. Hitta inte på siffror. Första steget är EN sak, högst 12 ord, som går att göra inom en vecka på högst 30 minuter. Minsta varianten är högst 8 ord och tar 5 minuter. "fraga" är en öppen fråga som prövar ett antagande i det personen skrivit.\nSvara bara med giltig JSON i ett enda kodblock, utan text före eller efter: {"mal":[{"omrade":"halsa|ekonomi|liv","titel":"","varfor":"","matt":"","steg":"","litet":""}],"fraga":""}\n\nDATA: ${JSON.stringify({svar:d,brukar_tappa_taget:D['i-hinder']||'',befintliga_mal:goals().map(g=>g.titel)})}`)};
+function askShort(id){
+  const g=S[id],own=(D['m-titel-'+id]||'').trim();
+  ask('delmal',`${TON}\n\nUPPGIFT: Föreslå ETT delmål på väg mot årsmålet i DATA. Det ska vara konkret, gå att påverka själv, gå att se när det är klart och vara högst 15 ord. Välj 1, 2, 4, 6 eller 8 veckor. Lägg till 1 till 2 första steg. Varje steg är EN sak, högst 12 ord, och tar högst 30 minuter. Minsta varianten är högst 8 ord och tar 5 minuter. Upprepa inte steg som redan finns. Finns "egen_tanke", utgå från den.\nSvara bara med giltig JSON i ett enda kodblock, utan text före eller efter: {"titel":"","veckor":4,"steg":[{"text":"","litet":""}]}\n\nDATA: ${JSON.stringify({omrade:AREAS[g.omrade],titel:g.titel,varfor:g.varfor,matt:g.matt,egen_tanke:own,steg:steps().filter(s=>root(s.mal)===id).map(s=>({text:s.text,klart:!!s.klar,anteckning:s.anm||''})),klara_delmal:list('delmal').filter(d=>d.mal===id&&d.status==='klar').map(d=>d.titel)})}`,id)}
 const answers=()=>Object.fromEntries(QS.map(([k])=>[k,(D['w-'+k]||'').trim()]));
 function storeWeek(r,extra){
   const ok=write('vecka-'+r,{typ:'vecka',datum:today(),plan:reviewWeeks(new Date()).n,svar:answers(),brev:'',fraga:'',forslag:[],...extra});
@@ -222,8 +247,8 @@ function storeWeek(r,extra){
 const review=r=>{
   const sv=answers();if(!Object.values(sv).some(Boolean))return toast('Svara på minst en fråga först.');
   const from=iso(add(new Date(),-35)),G=goals();
-  const data={vecka:wno(r),svar:sv,mal:G.map(g=>({id:g.id,omrade:AREAS[g.omrade],titel:g.titel,varfor:g.varfor,matt:g.matt,dagar_sedan_senaste_steg:daysSince(lastDone(g.id)||g.skapad)})),steg_senaste_fem_veckorna:steps().filter(s=>s.skapad>=from).map(s=>({mal:S[s.mal]?.titel||'',text:s.text,vecka:wno(s.vecka),klart:!!s.klar,anteckning:s.anm||''})),dagar:list('dag').filter(d=>week(parse(d.datum))===r).map(d=>({datum:d.datum,energi:d.energi||'',rad:d.rad||''})),ideer_igang:list('ide').filter(i=>i.status==='igang').map(i=>({titel:i.titel,nasta:i.nasta})),tidigare_fragor:list('vecka').sort((a,b)=>a.id<b.id?1:-1).slice(0,3).map(w=>w.fraga).filter(Boolean)};
-  ask('vecka',`${TON}\n\nUPPGIFT: Läs veckan. "brev" är högst 130 ord: vad du ser, ett mönster om det finns stöd för det i minst två uppgifter, och vad du skulle prioritera. "fraga" är en enda öppen fråga som prövar ett antagande och inte upprepar tidigare frågor. "steg" är 1 till 4 steg för nästa vecka, anpassade till hur mycket personen orkar, färre vid låg energi. Varje steg är EN sak, högst 12 ord, och tar högst 30 minuter. Minsta varianten är högst 8 ord och tar 5 minuter. Använd exakt id från målen i "mal", eller tom sträng.\nSvara bara med giltig JSON i ett enda kodblock, utan text före eller efter: {"brev":"","fraga":"","steg":[{"mal":"","text":"","litet":""}]}\n\nDATA: ${JSON.stringify(data)}`,r)};
+  const data={vecka:wno(r),svar:sv,mal:G.map(g=>({id:g.id,omrade:AREAS[g.omrade],titel:g.titel,varfor:g.varfor,matt:g.matt,dagar_sedan_senaste_steg:daysSince(lastDone(g.id)||g.skapad)})),delmal:dms().map(d=>({id:d.id,titel:d.titel,arsmal:S[d.mal]?.titel||'',slut:d.slut,dagar_kvar:-daysSince(d.slut)})),steg_senaste_fem_veckorna:steps().filter(s=>s.skapad>=from).map(s=>({mal:S[s.mal]?.titel||'',text:s.text,vecka:wno(s.vecka),klart:!!s.klar,anteckning:s.anm||''})),dagar:list('dag').filter(d=>week(parse(d.datum))===r).map(d=>({datum:d.datum,energi:d.energi||'',rad:d.rad||''})),ideer_igang:list('ide').filter(i=>i.status==='igang').map(i=>({titel:i.titel,nasta:i.nasta})),tidigare_fragor:list('vecka').sort((a,b)=>a.id<b.id?1:-1).slice(0,3).map(w=>w.fraga).filter(Boolean)};
+  ask('vecka',`${TON}\n\nUPPGIFT: Läs veckan. "brev" är högst 130 ord: vad du ser, ett mönster om det finns stöd för det i minst två uppgifter, och vad du skulle prioritera. "fraga" är en enda öppen fråga som prövar ett antagande och inte upprepar tidigare frågor. "steg" är 1 till 4 steg för nästa vecka, anpassade till hur mycket personen orkar, färre vid låg energi. Varje steg är EN sak, högst 12 ord, och tar högst 30 minuter. Minsta varianten är högst 8 ord och tar 5 minuter. Prioritera steg som för delmålen framåt, särskilt de med få dagar kvar. Använd exakt id från "delmal" eller "mal" i fältet "mal", eller tom sträng.\nSvara bara med giltig JSON i ett enda kodblock, utan text före eller efter: {"brev":"","fraga":"","steg":[{"mal":"","text":"","litet":""}]}\n\nDATA: ${JSON.stringify(data)}`,r)};
 
 /* ---------- Händelser ---------- */
 const clear=(...k)=>{k.forEach(x=>delete D[x]);keep()};
@@ -244,6 +269,11 @@ const A={
   takestep(x){const[id,i]=x.split('|'),W=S[id],s=W.forslag[i];if(addStep(s.mal,s.text,s.litet,W.plan))patch(id,{forslag:W.forslag.filter((_,j)=>j!=i)})},
   skipstep(x){const[id,i]=x.split('|');patch(id,{forslag:S[id].forslag.filter((_,j)=>j!=i)})},
   editgoal(id){edit=id;for(const k of['titel','varfor','matt'])D['e-'+k]=S[id][k]||''},cancel(){edit=null;clear('e-titel','e-varfor','e-matt')},
+  sdone(id){patch(id,{status:'klar',klar:today()});toast('Klart. Vill du sätta ett nytt delmål finns det under Mål.')},
+  sdrop(id){patch(id,{status:'slappt'})},smore(id){patch(id,{slut:iso(add(new Date(),14))})},
+  shortsave(id){if(saveShort(id,(D['m-titel-'+id]||'').trim(),D['m-tid-'+id]||4)){clear('m-titel-'+id,'m-tid-'+id);toast('Delmålet är sparat. Lägg gärna in ett steg under Idag.')}},
+  shortask(id){askShort(id)},shortskip(){clear('dp')},
+  shorttake(){const x=D.dp,id=saveShort(x.mal,x.titel,x.veckor);if(id){x.steg.forEach(s=>addStep(id,s.text,s.litet,week(new Date())));clear('dp');toast('Delmålet är ditt. Stegen ligger under Idag.')}},
   finish(id){patch(id,{status:'klar'})},pause(id){patch(id,{status:'pausad'})},
   activate(id){if(goals().length>=MAX_GOALS)return toast('Du har redan tre aktiva mål. Pausa ett först.');patch(id,{status:'aktiv'})},
   ideastart(id){const n=(D['ny-'+id]||'').trim();if(!n)return toast('Skriv ett nästa steg först.');if(list('ide').filter(i=>i.status==='igang').length>=MAX_ACTIVE_IDEAS)return toast('Två idéer är redan igång. Gör klart eller lägg tillbaka en först.');patch(id,{status:'igang',nasta:n});clear('ny-'+id)},
@@ -264,11 +294,12 @@ const F={
   planera(){const t=(D['v-steg']||'').trim();if(!t)return toast('Skriv vad steget är.');if(addStep(D['v-mal'],t,D['v-litet'],reviewWeeks(new Date()).n))clear('v-steg','v-litet','v-mal')},
   mal(){const g=k=>(D['g-'+k]||'').trim();if(!g('titel'))return toast('Målet behöver en rubrik.');if(saveGoal({omrade:g('omrade')||'halsa',titel:g('titel'),varfor:g('varfor'),matt:g('matt'),steg:g('steg'),litet:g('litet')}))clear('g-omrade','g-titel','g-varfor','g-matt','g-steg','g-litet')},
   redigera(f){if(!(D['e-titel']||'').trim())return toast('Målet behöver en rubrik.');patch(f.dataset.id,{titel:D['e-titel'].trim(),varfor:D['e-varfor'],matt:D['e-matt']});A.cancel()},
+  kort(){if(saveShort('',(D['k-titel']||'').trim(),D['k-tid']||4,D['k-omrade']||'halsa'))clear('k-titel','k-omrade','k-tid')},
   ide(){const t=(D['d-titel']||'').trim();if(!t)return toast('Skriv idén först.');if(write(nid('ide'),{typ:'ide',status:'ide',titel:t,varde:D['d-varde']||'',nasta:'',skapad:today()}))clear('d-titel','d-varde')}
 };
 document.addEventListener('submit',e=>{e.preventDefault();F[e.target.dataset.f]?.(e.target);document.activeElement?.blur?.();render()});
 document.addEventListener('change',async e=>{if(e.target.id!=='import-fil')return;const f=e.target.files[0];if(!f)return;
-  try{const o=JSON.parse(await f.text());let n=0;for(const[k,v]of Object.entries(o))if(/^(mal|steg|ide|dag|vecka)-[\w-]+$/.test(k)&&v&&k.startsWith(v.typ+'-')){if(write(k,v))n++}toast(n?n+' poster inlästa.':'Filen innehöll inget att läsa in.')}catch(x){toast('Filen gick inte att läsa.')}render()});
+  try{const o=JSON.parse(await f.text());let n=0;for(const[k,v]of Object.entries(o))if(/^(mal|delmal|steg|ide|dag|vecka)-[\w-]+$/.test(k)&&v&&k.startsWith(v.typ+'-')){if(write(k,v))n++}toast(n?n+' poster inlästa.':'Filen innehöll inget att läsa in.')}catch(x){toast('Filen gick inte att läsa.')}render()});
 
 /* ---------- Start ---------- */
 try{S=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){S={}}
