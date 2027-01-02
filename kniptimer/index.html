@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Kniptimer</title>
+<meta name="description" content="Guidad timer för bäckenbottenträning.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4a1028">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:Figtree;src:url(font.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{--bg:#4a1028;--deep:#380a1d;--ink:#fff1ea;--soft:#f0c3b6;--salmon:#ffa58c;--sun:#ffe08a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800}
+h2{font-size:20px;margin:32px 0 10px;font-weight:800}
+p{margin:0}
+button{font:inherit;font-weight:600;color:inherit;background:var(--deep);border:0;border-radius:14px;min-height:48px;padding:8px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button[aria-pressed=true]{background:var(--salmon);color:#380a1d}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><main>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header div{display:flex;gap:8px}header button{min-height:44px;padding:6px 12px;font-size:14px}
+#stage{position:relative;width:min(100%,340px,46dvh);aspect-ratio:1;margin:14px auto 4px}
+#stage svg{position:absolute;inset:0;width:100%;height:100%}
+#orb{position:absolute;inset:16%;border-radius:50%;background:var(--salmon);transition:transform .8s ease-in-out,background-color .5s}
+#num{position:absolute;inset:0;display:grid;place-items:center;color:#380a1d;font-weight:800;font-size:64px;font-variant-numeric:tabular-nums;transition:transform .8s ease-in-out}
+#cue{text-align:center;font-size:32px;line-height:1.1;font-weight:800;min-height:36px}
+#sub{text-align:center;color:var(--soft);min-height:48px;margin-top:6px}
+#ctl{display:flex;gap:10px;margin-top:10px}#ctl button{flex:1}
+#go{background:var(--sun);color:#380a1d;font-size:18px;font-weight:800;min-height:56px}
+/* Under ett pass fyller timern exakt en skärm, utan rullning. */
+.run main{height:100dvh;display:flex;flex-direction:column;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.run #stage{width:min(100%,420px,54dvh);margin-block:auto}
+.run #ctl button{min-height:64px}
+</style>
+<header><h1>Kniptimer</h1><div><button id="snd" aria-pressed="true">Ljud</button><button id="voi" aria-pressed="false" hidden>Röst</button></div></header>
+<div id="stage"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="none" stroke="#380a1d" stroke-width="8"/><circle id="ring" cx="100" cy="100" r="94" fill="none" stroke="#ffe08a" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 100 100)"/></svg><div id="orb"></div><div id="num"></div></div>
+<p id="cue" aria-live="polite">Redo</p>
+<p id="sub"></p>
+<div id="ctl"><button id="stop" hidden>Avsluta</button><button id="go">Starta</button><button id="skip" hidden>Nästa</button></div>
+
+<style>
+#ex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ex button{text-align:left;padding:12px 14px;line-height:1.25}#ex small{display:block;font-weight:400;font-size:14px;margin-top:2px}
+#how{margin-top:14px;color:var(--soft)}
+.row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #6d2a44}
+.row div{display:flex;align-items:center;gap:6px}.row button{width:48px;padding:0;font-size:22px}
+.row output{width:64px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+#reset{margin-top:12px;font-size:14px;min-height:44px}
+</style>
+<section id="setup">
+<h2>Välj övning</h2><div id="ex"></div><p id="how"></p><div id="set"></div>
+<button id="reset">Återställ tider</button>
+</section>
+
+<style>
+#wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:14px;color:var(--soft)}
+#wk i{display:block;aspect-ratio:1;border-radius:50%;background:var(--deep);margin-bottom:4px}#wk .d i{background:var(--sun)}#wk .t{color:var(--ink);font-weight:800}
+#mark{margin-top:12px;width:100%}#inst{margin-top:24px;width:100%;background:var(--salmon);color:#380a1d}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+.src{font-size:14px;color:var(--soft);margin-top:14px}a{color:var(--sun)}
+</style>
+<button id="inst" hidden>Installera på telefonen</button>
+<div id="more"><h2>Senaste sju dagarna</h2><div id="wk"></div><button id="mark"></button>
+<h2>Så gör du rätt</h2>
+<ul><li>Knip runt ändtarmen som för att hålla inne gas, fortsätt framåt runt slida och urinrör, och lyft inåt.</li><li>Andas som vanligt. Mage, skinkor och ben är avslappnade.</li><li>Släpp helt mellan knipen. Tryck aldrig nedåt.</li><li>Gör det ont, sluta knipa och öva på att slappna av i stället. Sök hjälp om det inte går över.</li></ul>
+<p class="src">Hitta rätt, styrka, snabba och uthållighet följer råden på <a href="https://www.1177.se/Vastra-Gotaland/undersokning-behandling/smartbehandlingar-och-rehabilitering/backenbottentraning/">1177</a>. Trappan är en extra variant. Dagarna sparas bara i den här telefonen.</p></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const DEF={hitta:{h:3,r:4,n:10},styrka:{h:6,r:6,n:10},snabb:{h:2,r:2,n:10},uth:{h:30,r:30,n:1},trapp:{h:3,r:8,n:5}};
+const LIM={h:[1,60],r:[2,60],n:[1,20]};
+const EX={
+ pass:{t:'Hela passet',d:'Styrka, snabba och uthållighet i följd. Tiderna hämtas från varje övning, så ändra dem där.'},
+ hitta:{t:'Hitta rätt',d:'Lugna, lätta knip. Känn skillnaden mellan spänt och avslappnat.'},
+ styrka:{t:'Styrka',d:'Knip så hårt du kan och lyft. Orkar du inte hela tiden, korta hålltiden och öka efter hand.'},
+ snabb:{t:'Snabba',d:'Snabbt och hårt, släpp direkt. Tränar reaktionen när du nyser, hoppar eller lyfter.'},
+ uth:{t:'Uthållighet',d:'Måttlig kraft så länge du kan, målet är en minut. Släpper knipet, spänn om.'},
+ trapp:{t:'Trappan',d:'Knip lite, mer, fullt, och släpp i samma steg. Tränar kontroll. Hålltiden gäller varje steg.'}};
+const now=new Date(),key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let cfg={};const sc=load('knip-tider',{});for(const k in DEF)cfg[k]={...DEF[k],...sc[k]};
+let sel=load('knip-val',null);if(!EX[sel])sel=key(now)<'2027-01-17'?'hitta':'pass';
+let days=load('knip-dagar',[]),snd=load('knip-ljud',true),voi=load('knip-rost',false);
+let steps=[],i=-1,left=0,run=false,last=0,ac=null,wl=null,ip=null;
+
+const block=k=>{const c=cfg[k],o=[];for(let n=1;n<=c.n;n++){const s=`${EX[k].t}, ${n} av ${c.n}`;
+ if(k=='trapp')[['Knip lite',.35],['Knip mer',.7],['Knip fullt',1],['Släpp lite',.7],['Släpp mer',.35]].forEach(a=>o.push({c:a[0],l:a[1],s:c.h,b:s}));
+ else o.push({c:k=='uth'?'Knip och håll':k=='snabb'?'Knip!':k=='hitta'?'Knip lätt':'Knip hårt',l:k=='uth'||k=='hitta'?.65:1,s:c.h,b:s,u:k=='uth'});
+ o.push({c:'Släpp',l:0,s:c.r,b:s})}return o};
+const build=()=>{const o=[{c:'Gör dig redo',l:0,s:5,b:'Sitt, ligg eller stå bekvämt'}];
+ if(sel=='pass')['styrka','snabb','uth'].forEach((k,j)=>{if(j)o.push({c:'Vila',l:0,s:12,b:'Strax: '+EX[k].t.toLowerCase()});o.push(...block(k))});
+ else o.push(...block(sel));return o};
+const total=()=>build().reduce((a,s)=>a+s.s,0);
+const fmt=s=>s<60?s+' s':Math.floor(s/60)+' min'+(s%60?' '+s%60+' s':'');
+
+const tone=(f,g=f,t=.28)=>{if(!snd||!ac)return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(g,n+t);v.gain.setValueAtTime(.0001,n);v.gain.exponentialRampToValueAtTime(.3,n+.03);v.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+t+.02)};
+const say=t=>{if(!voi||!self.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=1.1;speechSynthesis.speak(u)}catch{}};
+const look=l=>{const t=`translateY(${-l*9}%) scale(${1-.4*l})`;$('orb').style.transform=t;$('num').style.transform=`translateY(${-l*6}%)`;$('orb').style.backgroundColor=l?'var(--sun)':'var(--salmon)'};
+const show=()=>{const s=steps[i];$('cue').textContent=run?s.c:'Pausat';$('sub').textContent=s.b;look(s.l);$('skip').textContent=s.u?'Jag släppte':'Nästa'};
+const enter=q=>{const p=i>0?steps[i-1].l:0,s=steps[i];left=s.s;show();if(q)return;
+ s.l>p?tone(440,700):tone(440,260);try{navigator.vibrate?.(s.l>p?120:[50,60,50])}catch{}say(s.c)};
+const paint=()=>{$('num').textContent=Math.ceil(left);$('ring').style.strokeDashoffset=100*left/steps[i].s};
+const next=()=>{i++;if(i>=steps.length)return done();enter();paint()};
+const tick=t=>{if(!run)return;const a=Math.ceil(left);left-=Math.min(1,(t-last)/1000);last=t;if(left<=0)next();else{if(steps[i].s>4&&Math.ceil(left)<a&&Math.ceil(left)<=2)tone(520,520,.07);paint()}if(run)requestAnimationFrame(tick)};
+const play=async()=>{run=true;last=performance.now();ui();show();requestAnimationFrame(tick);try{wl=await navigator.wakeLock?.request('screen')}catch{}};
+const halt=()=>{run=false;try{wl?.release()}catch{}wl=null;self.speechSynthesis?.cancel()};
+const idle=m=>{halt();i=-1;steps=[];look(0);$('num').textContent='';$('ring').style.strokeDashoffset=100;$('cue').textContent=m||EX[sel].t;$('sub').textContent='Tar '+fmt(total());ui()};
+const done=()=>{const k=key(new Date());if(!days.includes(k)){days.push(k);save('knip-dagar',days)}week();tone(520,780,.5);idle('Bra, klart för i dag');$('sub').textContent='Slappna av helt en stund.'};
+const ui=()=>{const a=i>=0;$('go').textContent=run?'Pausa':a?'Fortsätt':'Starta';$('stop').hidden=$('skip').hidden=!a;$('setup').hidden=$('more').hidden=a;$('inst').hidden=a||!ip;document.body.classList.toggle('run',a)};
+
+const menu=()=>{$('ex').innerHTML=Object.keys(EX).map(k=>{const c=cfg[k];return `<button data-k="${k}" aria-pressed="${k==sel}">${EX[k].t}<small>${c?`${c.h} s knip, ${c.r} s vila`:'Styrka, snabba, håll'}</small></button>`}).join('');
+ $('how').textContent=EX[sel].d;const c=cfg[sel];$('reset').hidden=!c;
+ $('set').innerHTML=c?[['h',sel=='trapp'?'Håll per steg':'Håll',' s'],['r','Vila',' s'],['n','Antal','']].map(([f,t,u])=>`<div class="row"><span>${t}</span><div><button data-f="${f}" data-d="-1" aria-label="${t}, minska">−</button><output>${c[f]}${u}</output><button data-f="${f}" data-d="1" aria-label="${t}, öka">+</button></div></div>`).join(''):''};
+const week=()=>{const t=new Date();$('wk').innerHTML=[6,5,4,3,2,1,0].map(n=>{const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-n),y=days.includes(key(d));return `<div class="${y?'d':''} ${n?'':'t'}"><i role="img" aria-label="${y?'Gjort':'Inte gjort'}"></i>${['sön','mån','tis','ons','tors','fre','lör'][d.getDay()]}</div>`}).join('');
+ $('mark').textContent=days.includes(key(t))?'Ta bort markeringen för i dag':'Markera i dag som gjord'};
+const tog=()=>{$('snd').setAttribute('aria-pressed',snd);$('voi').setAttribute('aria-pressed',voi)};
+
+$('ex').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.k;save('knip-val',sel);menu();idle()};
+$('set').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f,c=cfg[sel],st=f!='n'&&sel=='uth'?5:1;c[f]=Math.max(LIM[f][0],Math.min(LIM[f][1],c[f]+st*b.dataset.d));if(sel=='uth'&&f!='n')c[f]=Math.max(5,c[f]);save('knip-tider',cfg);const d=b.dataset.d;menu();idle();document.querySelector(`#set [data-f=${f}][data-d="${d}"]`).focus()};
+$('reset').onclick=()=>{cfg[sel]={...DEF[sel]};save('knip-tider',cfg);menu();idle()};
+$('go').onclick=()=>{try{ac??=new (self.AudioContext||self.webkitAudioContext)();ac.resume()}catch{}
+ if(run){halt();show();ui()}else if(i>=0)play();else{steps=build();i=0;run=true;enter();paint();play();scrollTo(0,0)}};
+$('stop').onclick=()=>idle();
+$('skip').onclick=()=>{next();if(i>=0&&!run)show()};
+$('snd').onclick=()=>{snd=!snd;save('knip-ljud',snd);tog()};
+$('voi').onclick=()=>{voi=!voi;save('knip-rost',voi);tog();say('Röst på')};
+$('mark').onclick=()=>{const k=key(new Date());days=days.includes(k)?days.filter(x=>x!=k):[...days,k];save('knip-dagar',days);week()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run){halt();show();ui()}else if(!document.hidden)week()});
+if(self.speechSynthesis)$('voi').hidden=false;
+tog();menu();week();idle();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;ui()});
+addEventListener('appinstalled',()=>{ip=null;ui()});
+$('inst').onclick=async()=>{const p=ip;ip=null;ui();try{await p.prompt()}catch{}};
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}
+</script>
+</main></body></html>
